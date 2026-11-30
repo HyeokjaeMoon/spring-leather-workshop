@@ -405,7 +405,7 @@ const hitMat=new THREE.MeshBasicMaterial();
 function hitBox(g){const src=g.blobSrc||g,p=g.position.clone(),ry=g.rotation.y;g.position.set(0,0,0);g.rotation.y=0;g.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(src),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());g.position.copy(p);g.rotation.y=ry;g.updateMatrixWorld(true);
   const m=new THREE.Mesh(new THREE.BoxGeometry(sz.x+.22,Math.max(sz.y,.1)+.1,sz.z+.22),hitMat);m.position.copy(c);m.visible=false;m.userData.hit=true;g.add(m);}
-function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,ry0:g.rotation.y,ph:rnd()*6,blob:lift>.2?blob(g):null};if(lift>.2)hitBox(g);things.push(g);scene.add(g);return g;}
+function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,z0:g.position.z,ry0:g.rotation.y,ph:rnd()*6,blob:lift>.2?blob(g):null};if(lift>.2)hitBox(g);things.push(g);scene.add(g);return g;}
 const lathe=(pts,m,seg=18)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg),m);
 
 /* 칼 */
@@ -415,7 +415,7 @@ let knife;const knifeMats=[];let glueLid,edgeObj,slickObj,glueObj,brushObj,punch
  const col=new THREE.Mesh(new THREE.CylinderGeometry(.062,.062,.1,14),brass);col.position.y=.9;i.add(col);
  const s=new THREE.Shape();s.moveTo(-.05,0);s.lineTo(.05,0);s.lineTo(.02,.34);s.lineTo(-.05,.2);s.closePath();
  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false}),steel);bl.position.set(0,.95,-.006);i.add(bl);
- i.rotation.z=-Math.PI/2;g.add(i);g.position.set(4.3,.075,-1.45);g.rotation.y=.08;knife=thing(g,'칼',.28,()=>pickKnife());
+ i.rotation.z=-Math.PI/2;g.add(i);g.position.set(4.4,.075,.1);g.rotation.y=-Math.PI/2;knife=thing(g,'칼',.28,()=>pickKnife());
  g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffffff');m.material.emissiveIntensity=0;knifeMats.push(m.material);}});}
 /* 목타 */
 {const g=new THREE.Group();
@@ -423,18 +423,18 @@ let knife;const knifeMats=[];let glueLid,edgeObj,slickObj,glueObj,brushObj,punch
  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.06,14),darkWood);cap.rotation.z=Math.PI/2;cap.position.x=-.68;g.add(cap);
  const pl=new THREE.Mesh(new THREE.BoxGeometry(.48,.035,.26),steel);pl.position.x=.3;g.add(pl);
  for(let k=0;k<4;k++){const t=new THREE.Mesh(new THREE.ConeGeometry(.025,.09,4),steel);t.rotation.z=-Math.PI/2;t.position.set(.58,0,-.09+k*.06);g.add(t);}
- g.position.set(4.8,.08,-.8);g.rotation.y=-.06;punchObj=thing(g,'목타',.28,()=>clickTool('punch'));}
+ g.position.set(5.5,.08,.62);g.rotation.y=-Math.PI/2;punchObj=thing(g,'목타',.28,()=>clickTool('punch'));}
 /* 엣지 도구 */
 {const g=new THREE.Group(),i=new THREE.Group();
  i.add(lathe([[0,0],[.07,0],[.09,.1],[.085,.45],[.06,.6],[.035,.62],[0,.62]],wood));
  const f=new THREE.Mesh(new THREE.CylinderGeometry(.036,.036,.06,12),brass);f.position.y=.65;i.add(f);
  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.32,8),steel);sh.position.y=.84;i.add(sh);
  const tp=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,.02),steel);tp.position.y=1.02;i.add(tp);
- i.rotation.z=-Math.PI/2;g.add(i);g.position.set(4.35,.09,-.1);g.rotation.y=.12;edgeObj=thing(g,'엣지 도구',.28,()=>clickTool('edge'));}
+ i.rotation.z=-Math.PI/2;g.add(i);g.position.set(4.75,.09,.3);g.rotation.y=-Math.PI/2;edgeObj=thing(g,'엣지 도구',.28,()=>clickTool('edge'));}
 /* 문지르개 */
 {const g=new THREE.Group();
  const m=lathe([[0,0],[.1,0],[.12,.05],[.12,.16],[.085,.2],[.12,.24],[.12,.42],[.1,.5],[.075,.56],[.075,.86],[.1,.92],[.13,.98],[.13,1.06],[.1,1.12],[0,1.12]],std({color:'#cf9f68',roughness:.45}),24);
- m.rotation.z=-Math.PI/2;g.add(m);g.position.set(4.3,.13,.6);g.rotation.y=-.1;slickObj=thing(g,'문지르개',.28,()=>clickTool('slick'));}
+ m.rotation.z=-Math.PI/2;g.add(m);g.position.set(5.1,.13,.3);g.rotation.y=-Math.PI/2;slickObj=thing(g,'문지르개',.28,()=>clickTool('slick'));}
 /* 붓과 본드 */
 {const g=new THREE.Group();
  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.27,.29,.44,22),std({color:'#e2b04f',roughness:.35}));pot.position.y=.22;g.add(pot);
@@ -445,19 +445,19 @@ let knife;const knifeMats=[];let glueLid,edgeObj,slickObj,glueObj,brushObj,punch
  const fe=new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.14,10),steel);fe.position.y=.86;b.add(fe);
  const br=new THREE.Mesh(new THREE.CylinderGeometry(.02,.05,.18,10),std({color:'#e0c08f',roughness:.9}));br.position.y=1.02;br.name='bristle';b.add(br);
  b.rotation.z=-Math.PI/2;b.position.set(-.55,.045,.42);b.rotation.y=.35;g.add(b);
- g.position.set(6.25,0,-1.15);brushObj=b;glueObj=thing(g,'붓과 본드',.3,()=>clickTool('glue'));}
+ g.position.set(4.75,0,-1.25);brushObj=b;glueObj=thing(g,'붓과 본드',.3,()=>clickTool('glue'));}
 /* 바늘과 실 */
 const spoolMat=std({color:'#f2ead8',roughness:.85});
 {const g=new THREE.Group();
  const body=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.38,20),spoolMat);body.position.y=.235;g.add(body);
  [.025,.445].forEach(y=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.05,24),wood);f.position.y=y;g.add(f);});
- [[-.15,.55,.1],[.05,.62,-.25]].forEach(p=>{const n=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.6,6),steel);n.rotation.set(0,p[2],Math.PI/2);n.position.set(p[0],.01,p[1]);g.add(n);if(!needleObj)needleObj=n;else needle2Obj=n;});
- g.position.set(6.25,0,.25);spoolObj=thing(g,'바늘과 실',.3,()=>clickTool('needle'));}
+ [[-.15,.55,.1],[.05,.62,-.25]].forEach(p=>{const n=new THREE.Mesh(new THREE.CylinderGeometry(.004,.018,.6,8),std({color:'#e4e8ec',metalness:.95,roughness:.15}));const eye=new THREE.Mesh(new THREE.TorusGeometry(.024,.007,6,12),n.material);eye.position.y=-.31;n.add(eye);n.rotation.set(0,p[2],Math.PI/2);n.position.set(p[0],.01,p[1]);g.add(n);if(!needleObj)needleObj=n;else needle2Obj=n;});
+ g.position.set(6.3,0,-1.2);spoolObj=thing(g,'바늘과 실',.3,()=>clickTool('needle'));}
 /* 망치 */
 {const g=new THREE.Group();
  const hd=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.95,24),std({color:'#e6d6b8',roughness:.7}));hd.rotation.x=Math.PI/2;hd.position.y=.3;g.add(hd);
  const hn=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,1.7,12),wood);hn.rotation.z=Math.PI/2-.08;hn.position.set(1.1,.2,0);g.add(hn);
- g.position.set(4.5,0,2.85);g.rotation.y=-.3;hammerObj=thing(g,'망치',.3,()=>clickTool('hammer'));}
+ g.position.set(6.12,0,.2);g.rotation.y=-Math.PI/2;hammerObj=thing(g,'망치',.3,()=>clickTool('hammer'));}
 /* 수첩 (클릭하면 펼쳐진다) */
 let notebook;
 {const g=new THREE.Group();
@@ -466,13 +466,30 @@ let notebook;
  const pages=new THREE.Mesh(new THREE.BoxGeometry(1.29,.1,1.74),std({color:'#f5efe3',roughness:.9}));pages.position.set(.02,.08,0);g.add(pages);
  const back=new THREE.Mesh(new THREE.BoxGeometry(1.35,.03,1.8),side);back.position.y=.015;g.add(back);
  const rib=new THREE.Mesh(new THREE.BoxGeometry(.05,.012,.9),std({color:'#c4697a',roughness:.8}));rib.position.set(.2,.01,1.2);g.add(rib);
- g.position.set(5.0,0,-2.75);g.rotation.y=.1;notebook=thing(g,'수첩',.35,openBook);}
+ g.position.set(5.3,0,-2.8);g.rotation.y=.1;notebook=thing(g,'수첩',.35,openBook);}
 /* 연필 */
 {const g=new THREE.Group(),i=new THREE.Group();
  i.add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.4,6),std({color:'#8fae7e',roughness:.5})));
  const pt=new THREE.Mesh(new THREE.ConeGeometry(.045,.18,6),std({color:'#e2c49a',roughness:.7}));pt.position.y=.79;i.add(pt);
  const lead=new THREE.Mesh(new THREE.ConeGeometry(.014,.05,6),std({color:'#333',roughness:.6}));lead.position.y=.87;i.add(lead);
  i.rotation.z=Math.PI/2;g.add(i);g.position.set(6.3,.045,-2.6);g.rotation.y=1.35;thing(g,'연필',.28,()=>openPanel(memoBox));}
+/* 가죽 도구 롤: 펼쳐 둔 롤의 아래쪽 두툼한 주머니에 도구가 손잡이를 위로 하고 꽂혀 있다.
+   마우스를 올리면 도구가 주머니에서 쑥 빠져나오고, 집으면 꺼내 들고, 다 쓰면 다시 꽂힌다 */
+{const R={x:5.42,z:.875,w:2.5,d:2.75};
+ const suede=tex(512,512,(g,w,h)=>{g.fillStyle='#d6b28a';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=rnd()<.5?'rgba(120,80,45,.07)':'rgba(255,240,220,.07)';g.fillStyle=v;g.fillRect(rnd()*w,rnd()*h,2,2);}
+   g.strokeStyle='rgba(90,60,35,.35)';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(R.w,.02,R.d),std({map:suede,roughness:.95}));base.position.set(R.x,.01,R.z);scene.add(base);
+ const bandT=tex(512,220,(g,w,h)=>{g.fillStyle='#c8996a';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){const x=rnd()*w,y=rnd()*h,rr=30+rnd()*80,gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,rnd()<.5?'rgba(90,55,25,.10)':'rgba(255,235,205,.10)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
+   g.strokeStyle='rgba(95,60,32,.85)';g.lineWidth=3;g.setLineDash([9,6]);const x0=R.x-R.w/2;
+   [4.57,4.92,5.3,5.8].forEach(x=>{const u=(x-x0)/R.w*w;g.beginPath();g.moveTo(u,10);g.lineTo(u,h-8);g.stroke();});
+   g.beginPath();g.moveTo(12,h-12);g.lineTo(w-12,h-12);g.stroke();g.beginPath();g.moveTo(12,12);g.lineTo(12,h-12);g.moveTo(w-12,12);g.lineTo(w-12,h-12);g.stroke();
+   g.setLineDash([]);g.fillStyle='rgba(255,240,215,.35)';g.fillRect(0,0,w,5);});
+ const side=std({color:'#a97b50',roughness:.7}),band=new THREE.Mesh(new THREE.BoxGeometry(R.w-.04,.3,1.2),[side,side,std({map:bandT,roughness:.6}),side,side,side]);
+ band.position.set(R.x,.16,1.66);scene.add(band);
+ const lace=new THREE.CatmullRomCurve3([new THREE.Vector3(R.x+R.w/2-.02,.03,1.0),new THREE.Vector3(R.x+R.w/2+.25,.03,1.5),new THREE.Vector3(R.x+R.w/2+.05,.03,2.2),new THREE.Vector3(R.x+R.w/2+.3,.03,2.9),new THREE.Vector3(R.x+R.w/2-.1,.03,3.4)]);
+ scene.add(new THREE.Mesh(new THREE.TubeGeometry(lace,40,.025,6,false),std({color:'#9a6c44',roughness:.8})));
+ [knife,edgeObj,slickObj,punchObj,hammerObj].forEach(o=>{o.userData.slide=.35;});}
+
 /* 라디오 (왼쪽). 누르면 배경음이 켜지고, 켜져 있는 동안 눈금판에 불이 들어온다 */
 let radioDial;
 {const g=new THREE.Group();
@@ -701,7 +718,7 @@ function holdTool(t){t.held=true;t.returning=false;
   t.obj.updateMatrixWorld(true);t.at.copy(tipWorld(t));t.goal.copy(t.at);sfx.pick();}
 function dropTool(t){if(!t||!t.held)return;t.held=false;t.returning=true;}
 const _hp=new THREE.Vector3(),_hq=new THREE.Quaternion(),_pq=new THREE.Quaternion();
-function toolFrame(t,dt,t0,blink){const ki=(NEXT_TOOL[phase]===t.key||NEXT_TOOL[phase]===t.alias)?blink:0;t.mats.forEach(m=>{m.emissiveIntensity+=(ki-m.emissiveIntensity)*Math.min(1,dt*12);});
+function toolFrame(t,dt,t0,blink){const want=NEXT_TOOL[phase],ki=want&&(want===t.key||want===t.alias)?blink:0;t.mats.forEach(m=>{m.emissiveIntensity+=(ki-m.emissiveIntensity)*Math.min(1,dt*12);});
   if(t.held){const k=reduce?1:Math.min(1,dt*(w4.down?20:8));t.at.lerp(t.goal,k);const far=t.at.distanceTo(t.goal);
     t.obj.quaternion.slerp(t.q,Math.min(1,dt*8));t.obj.position.copy(t.at).sub(_v.copy(t.tip).applyQuaternion(t.obj.quaternion));
     t.obj.position.y+=.006+Math.min(.9,far*.5)+(w4.down?0:t.hover)+t.extraY;}
@@ -1167,7 +1184,7 @@ renderer.setAnimationLoop(()=>{
   if(now!==hovered){hovered=now;stage.classList.toggle('point',!!(hovered&&hovered.userData.onClick));}
   for(const o of things){const u=o.userData,target=o===hovered?1:0;u.h+=(target-u.h)*Math.min(1,dt*(target?9:6));const h=u.h<.001?0:u.h;
     const bob=reduce?0:Math.sin(t*3.4+u.ph)*.12,up=reduce?0:h;
-    o.position.y=u.y0+u.lift*up*(1+bob);
+    o.position.y=u.y0+u.lift*up*(1+bob);if(u.slide)o.position.z=u.z0-u.slide*up;
     o.rotation.y=u.ry0+(reduce?0:Math.sin(t*2.6+u.ph)*.055*h);
     if(u.blob){const b=u.blob;b.m.material.opacity=BLOB*(1-.55*up);b.m.scale.x=b.sx*(1+.25*up);b.m.scale.z=b.sz*(1+.25*up);}}
   cutFrame(dt,t);work4Frame(dt,t);work5Frame(dt,t);work6Frame(dt,t);inspectFrame(dt);
