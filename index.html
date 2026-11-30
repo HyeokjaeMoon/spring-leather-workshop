@@ -358,7 +358,7 @@ let knife;const knifeMats=[];
  const s=new THREE.Shape();s.moveTo(-.05,0);s.lineTo(.05,0);s.lineTo(.02,.34);s.lineTo(-.05,.2);s.closePath();
  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false}),steel);bl.position.set(0,.95,-.006);i.add(bl);
  i.rotation.z=-Math.PI/2;g.add(i);g.position.set(4.3,.075,-1.45);g.rotation.y=.08;knife=thing(g,'칼',.28,()=>pickKnife());
- g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffb347');m.material.emissiveIntensity=0;knifeMats.push(m.material);}});}
+ g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffffff');m.material.emissiveIntensity=0;knifeMats.push(m.material);}});}
 /* 목타 */
 {const g=new THREE.Group();
  const h=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.72,14),wood);h.rotation.z=Math.PI/2;h.position.x=-.3;g.add(h);
@@ -530,17 +530,12 @@ function patShape(P){const s=new THREE.Shape(),x0=-P.w/2,x1=P.w/2,y0=-P.h/2,y1=P
   s.moveTo(x1-R,y0);s.quadraticCurveTo(x1,y0,x1,y0+R);s.lineTo(x1,y1-R);s.quadraticCurveTo(x1,y1,x1-R,y1);
   if(P.notch){s.lineTo(P.notch,y1);s.absarc(0,y1,P.notch,0,Math.PI,true);}
   s.lineTo(x0+R,y1);s.quadraticCurveTo(x0,y1,x0,y1-R);s.lineTo(x0,y0+R);s.quadraticCurveTo(x0,y0,x0+R,y0);s.lineTo(x1-R,y0);return s;}
-/* 반짝이는 칼: 다음에 쓸 도구 밑에 따뜻한 빛이 숨 쉬듯 깜빡인다 */
-const haloT=tex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.6,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);},null,false);
-const ringT=tex(128,128,(g,w,h)=>{g.strokeStyle='#fff';g.lineWidth=7;g.shadowColor='#fff';g.shadowBlur=8;g.beginPath();g.arc(64,64,52,0,7);g.stroke();},null,false);
-const arrowT=tex(128,128,(g,w,h)=>{g.fillStyle='#ff7a00';g.strokeStyle='#fff';g.lineWidth=8;g.lineJoin='round';g.beginPath();g.moveTo(64,112);g.lineTo(18,58);g.lineTo(46,58);g.lineTo(46,14);g.lineTo(82,14);g.lineTo(82,58);g.lineTo(110,58);g.closePath();g.stroke();g.fill();},null,false);
-const arrow=new THREE.Sprite(new THREE.SpriteMaterial({map:arrowT,toneMapped:false,transparent:true,opacity:0,depthTest:false}));arrow.scale.set(.55,.55,1);arrow.renderOrder=5;scene.add(arrow);
-const ripple=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({map:ringT,color:'#ff7a00',toneMapped:false,transparent:true,opacity:0,depthWrite:false}));ripple.renderOrder=2;scene.add(ripple);
-const glow=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({map:haloT,color:'#ffa040',toneMapped:false,transparent:true,opacity:0,depthWrite:false}));
-glow.renderOrder=2;scene.add(glow);let glowOn=0;
+/* 반짝이는 칼: 다음에 쓸 도구가 하얗게 깜빡인다 */
+
+let glowOn=0;
 function guide(msg){const h=$('hint');h.textContent=msg;h.classList.remove('off');hinted=true;}
 function onAllLanded(){if(phase!=='lobby')return;phase='needKnife';
-  glow.position.set(knife.position.x+.6,.02,knife.position.z);glow.scale.set(3.4,1,1.5);ripple.position.set(glow.position.x,.025,glow.position.z);arrow.position.set(glow.position.x-.1,.9,glow.position.z+.45);glowOn=1;
+  glowOn=1;
   guide('반짝이는 칼을 집어 들어 보세요');}
 function pickKnife(){
   if(phase==='lobby'){toast(sheets.length?'가죽이 다 놓이면 칼을 집을 수 있어요':'먼저 수첩에서 만들 것과 색을 골라 주세요');return;}
@@ -608,11 +603,8 @@ function resetCut(){if(job){job.sh.remove(job.ov);job=null;}cutEnd();jobIdx=0;
 /* 칼 움직임, 자투리, 빛 (매 프레임) */
 const homeQ=new THREE.Quaternion();
 function cutFrame(dt,t){
-  const pulse=reduce?.8:.55+.45*Math.sin(t*3.2);
-  glow.material.opacity+=((glowOn?.4+.35*pulse:0)-glow.material.opacity)*Math.min(1,dt*5);
-  {const k=reduce?.5:(t*.8)%1;ripple.scale.set(2.2+1.8*k,1,(2.2+1.8*k)*.5);arrow.material.opacity+=((glowOn?1:0)-arrow.material.opacity)*Math.min(1,dt*6);arrow.position.y=.85+(reduce?0:.18*Math.abs(Math.sin(t*3)));ripple.material.opacity=glowOn?(reduce?.6:.9*(1-k)):0;}
-  const ki=0;knifeMats.forEach(m=>{m.emissiveIntensity+=(ki-m.emissiveIntensity)*Math.min(1,dt*6);});
-  if(glowOn&&!held&&!reduce&&hovered!==knife)knife.position.y=knife.userData.y0+.05+.07*(.5+.5*Math.sin(t*2.4));
+  const blink=reduce?.5:Math.pow(.5+.5*Math.sin(t*5.2),2);
+  const ki=glowOn?.15+.85*blink:0;knifeMats.forEach(m=>{m.emissiveIntensity+=(ki-m.emissiveIntensity)*Math.min(1,dt*12);});
   if(held){cutTick(dt);if(job&&!dragging)setKnifeGoal(job.idx,null);
     const k=reduce?1:Math.min(1,dt*(dragging?22:7));knifeAt.lerp(knifeGoal,k);
     const far=knifeAt.distanceTo(knifeGoal);
@@ -775,7 +767,7 @@ renderer.setAnimationLoop(()=>{
 });
 
 /* 확인용 (개발 도구에서만 쓴다) */
-window.__lobby={glowDbg:()=>({op:glow.material.opacity,vis:glow.visible,pos:glow.position.toArray(),on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
+window.__lobby={glowDbg:()=>({on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
 }
 }
 </script>
