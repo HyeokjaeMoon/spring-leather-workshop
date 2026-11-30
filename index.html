@@ -284,6 +284,29 @@ function radioOn(){const a=actx();if(!a)return;radioChain(a);radio.on=true;
 function radioOff(){if(!ac||!radio.on)return;radio.on=false;const o=radio.chain.out.gain;o.cancelScheduledValues(ac.currentTime);o.setValueAtTime(o.value,ac.currentTime);o.linearRampToValueAtTime(0,ac.currentTime+.6);
   setTimeout(()=>{if(radio.on)return;stopSynth();if(radio.el&&radio.fileOk)radio.el.pause();if(radio.hiss){radio.hiss.stop();radio.hiss=null;}},700);}
 
+/* 창밖 환경음: 늘 아주 작게 깔린다 (배경음 크기를 따른다)
+   - 바람: 창문 너머로 스치는 부드러운 잡음, 천천히 커졌다 작아진다
+   - 새: 몇 초에 한 번씩 서로 다른 세 가지 노래 (짹짹, 또르르, 휘-유)가 좌우 여기저기서 들린다 */
+const amb={on:false,out:null,timer:0};
+function ambStart(){const a=actx();if(!a||amb.on)return;amb.on=true;
+  const out=a.createGain();out.gain.setValueAtTime(0,a.currentTime);out.gain.linearRampToValueAtTime(1,a.currentTime+4);out.connect(bgmG);amb.out=out;
+  const n=a.sampleRate*6,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5;}
+  const src=a.createBufferSource();src.buffer=b;src.loop=true;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;
+  const wg=a.createGain();wg.gain.value=.07;const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=.06;lg.gain.value=.04;lfo.connect(lg);lg.connect(wg.gain);lfo.start();
+  src.connect(lp);lp.connect(wg);wg.connect(out);src.start();
+  const air=a.createBiquadFilter();air.type='lowpass';air.frequency.value=6500;const dl=a.createDelay(.5);dl.delayTime.value=.13;const fb=a.createGain();fb.gain.value=.18;
+  air.connect(out);air.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);amb.birds=air;
+  const loop=()=>{birdPhrase(a);amb.timer=setTimeout(loop,2200+Math.random()*6500);};amb.timer=setTimeout(loop,1500);}
+function chirp(a,t,f0,f1,dur,v,pan){const o=a.createOscillator(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;
+  o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.012,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);if(p){p.pan.value=pan;g.connect(p);p.connect(amb.birds);}else g.connect(amb.birds);o.start(t);o.stop(t+dur+.02);}
+function birdPhrase(a){if(!amb.on)return;const t=a.currentTime+.05,pan=Math.random()*1.4-.7,v=.02+Math.random()*.025,kind=Math.random();
+  if(kind<.45){const f=2600+Math.random()*900,n=2+(Math.random()*4|0),sp=.11+Math.random()*.06;for(let i=0;i<n;i++)chirp(a,t+i*sp,f,f*1.45,.07,v,pan);}
+  else if(kind<.75){const f=3500+Math.random()*600,n=8+(Math.random()*7|0);for(let i=0;i<n;i++)chirp(a,t+i*.045,f,f*.86,.032,v*(.6+.4*Math.sin(i/n*Math.PI)),pan);}
+  else{const f=2100+Math.random()*400;chirp(a,t,f,f*1.32,.18,v,pan);chirp(a,t+.28,f*1.32,f*.92,.24,v*.9,pan);}}
+addEventListener('pointerdown',()=>ambStart(),{once:true});addEventListener('keydown',()=>ambStart(),{once:true});
+
 let renderer=null;
 try{if(window.THREE)renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){renderer=null;}
 if(!renderer){$('fail').hidden=false;}else{main();}
@@ -604,7 +627,7 @@ function resetCut(){if(job){job.sh.remove(job.ov);job=null;}cutEnd();jobIdx=0;
 const homeQ=new THREE.Quaternion();
 function cutFrame(dt,t){
   const blink=reduce?.5:Math.pow(.5+.5*Math.sin(t*5.2),2);
-  const ki=glowOn?.15+.85*blink:0;knifeMats.forEach(m=>{m.emissiveIntensity+=(ki-m.emissiveIntensity)*Math.min(1,dt*12);});
+  const ki=glowOn?blink:0;knifeMats.forEach(m=>{m.emissiveIntensity+=(ki-m.emissiveIntensity)*Math.min(1,dt*12);});
   if(held){cutTick(dt);if(job&&!dragging)setKnifeGoal(job.idx,null);
     const k=reduce?1:Math.min(1,dt*(dragging?22:7));knifeAt.lerp(knifeGoal,k);
     const far=knifeAt.distanceTo(knifeGoal);
@@ -767,7 +790,7 @@ renderer.setAnimationLoop(()=>{
 });
 
 /* 확인용 (개발 도구에서만 쓴다) */
-window.__lobby={glowDbg:()=>({on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
+window.__lobby={amb:()=>amb.on,glowDbg:()=>({on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
 }
 }
 </script>
