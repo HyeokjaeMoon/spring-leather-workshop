@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>봄빛 가죽공방</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용하고 다정한 공방의 봄 오전, 말수 적게
+   IDEA: 창가 작업 책상을 위에서 내려다보는 디오라마
+   PICTURE: 실시간 three.js 책상 장면이 첫 화면 전체를 채운다
+   COLOUR and TYPE: 연한 원목, 세이지 그린 매트, 벚꽃 분홍 / Gowun Batang 제목, Gowun Dodum 본문
+   LAYOUT: 장면 위에 작은 조명 패널, 600px 미만에서는 장면 아래로 내려간다 */
+:root{color-scheme:light dark;--bg:light-dark(#f4ede2,#1d1915);--ink:light-dark(#3a2f26,#efe5d6);--muted:light-dark(#7b6a5a,#b9a993);--panel:light-dark(rgba(255,250,243,.9),rgba(38,32,27,.9));--line:light-dark(rgba(90,70,50,.16),rgba(240,225,200,.16));--accent:light-dark(#c4697a,#e99aa8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.stage{position:relative;height:min(100svh,880px);min-height:520px;overflow:hidden;background:#a88a6a}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(110% 85% at 12% 8%,rgba(255,238,210,.30),transparent 55%),radial-gradient(140% 115% at 50% 50%,transparent 58%,rgba(60,40,25,.36))}
+.title{position:absolute;top:clamp(14px,3vw,28px);left:clamp(14px,3vw,32px);right:16px;color:#fffaf2;text-shadow:0 1px 14px rgba(70,45,25,.5);pointer-events:none}
+h1{margin:0;font:700 clamp(32px,4.4vw,48px)/1.05 "Gowun Batang",serif;text-wrap:balance}
+.title p{margin:6px 0 0;font-size:15px;opacity:.92}
+.panel{position:absolute;left:clamp(12px,3vw,28px);bottom:clamp(12px,3vw,28px);width:min(340px,calc(100% - 24px));background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 18px 16px;box-shadow:0 12px 32px rgba(60,40,20,.2)}
+.row{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 12px;margin-bottom:6px}
+.row label{font-size:15px}
+.row output{justify-self:end;font-size:14px;color:var(--muted);white-space:nowrap}
+.row input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--accent);margin:0}
+.toggles{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.toggles button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.toggles button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggles button:focus-visible,.row input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fffaf2;background:#8a6d50}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band h2{font:700 clamp(24px,3vw,32px)/1.15 "Gowun Batang",serif;margin:0 0 16px}
+.recipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px 28px;margin:0;padding:0;list-style:none}
+.recipe li{border-top:1px solid var(--line);padding-top:12px}
+.recipe b{display:block;font-weight:400;font-size:17px;margin-bottom:2px}
+.recipe span{color:var(--muted);font-size:15px}
+.note{margin:20px 0 0;font-size:13px;color:var(--muted)}
+@media(max-width:600px){.stage{height:66svh;min-height:420px}.panel{position:static;width:auto;margin:12px;backdrop-filter:none;box-shadow:none}}
+</style>
+</head>
+<body>
+<section class="stage" aria-label="봄 햇살이 드는 가죽공방 책상 장면">
+  <canvas id="c"></canvas>
+  <div class="veil"></div>
+  <div class="title"><h1>봄빛 가죽공방</h1><p>창가 작업 책상 · 햇살 조명 프로토타입</p></div>
+  <div class="fail" id="fail" hidden>이 브라우저에서는 WebGL을 쓸 수 없어 장면을 그리지 못했습니다.</div>
+</section>
+<form class="panel" id="panel" aria-label="조명 조절">
+  <div class="row"><label for="time">시간</label><output id="tOut">오전 10:00</output><input id="time" type="range" min="8" max="17" step="0.1" value="10"></div>
+  <div class="row"><label for="power">햇살 세기</label><output id="pOut">100%</output><input id="power" type="range" min="0.4" max="1.6" step="0.05" value="1"></div>
+  <div class="row"><label for="soft">그림자 번짐</label><output id="sOut">부드럽게</output><input id="soft" type="range" min="1" max="14" step="1" value="6"></div>
+  <div class="toggles">
+    <button type="button" data-k="petals" aria-pressed="true">꽃잎</button>
+    <button type="button" data-k="dust" aria-pressed="true">햇살 먼지</button>
+    <button type="button" data-k="leaves" aria-pressed="true">나뭇잎 그림자</button>
+  </div>
+  <p class="hint">장면 위에서 마우스를 움직이면 시점이 살짝 기울어집니다.</p>
+</form>
+<section class="band">
+  <h2>조명 레시피</h2>
+  <ul class="recipe">
+    <li><b>햇살은 광원 하나</b><span>창밖의 방향광 하나만 그림자를 만들고, 보이지 않는 창틀이 빛을 잘라 책상 위에 햇살 조각만 남깁니다.</span></li>
+    <li><b>시간에 따라 바뀌는 색</b><span>아침과 오후는 금빛 #ffcc8f, 한낮은 우윳빛 #fff3e0으로 섞이고 햇살 조각이 책상을 가로질러 움직입니다.</span></li>
+    <li><b>희미한 경계</b><span>그림자 반경을 키워 창틀 그림자의 가장자리를 흐리게 풉니다. 커튼 너머 빛 같은 느낌을 냅니다.</span></li>
+    <li><b>차갑지 않은 그늘</b><span>연한 하늘색 반구광과 실내 환경맵으로 그늘을 회갈색으로 채워, 빛이 닿지 않는 곳도 따뜻하게 둡니다.</span></li>
+    <li><b>살아 있는 빛</b><span>창밖 나뭇잎 그림자가 흔들리고, 햇살 안에 들어온 먼지와 꽃잎만 반짝입니다.</span></li>
+    <li><b>마무리</b><span>ACES 필름 톤매핑, 왼쪽 위 따뜻한 번짐과 가장자리 비네트로 사진 같은 공기를 더합니다.</span></li>
+  </ul>
+  <p class="note">모든 물체는 기본 도형과 코드로 그린 텍스처로 만든 프로토타입입니다. 실사 텍스처나 사진 배경으로 바꾸면 사실감이 올라갑니다.</p>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const stage=document.querySelector('.stage'),cv=document.getElementById('c');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderer=null;
+try{if(window.THREE)renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){renderer=null;}
+if(!renderer){document.getElementById('fail').hidden=false;}else{main();}
+
+function main(){
+let sd=11;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;
+const aniso=renderer.capabilities.getMaxAnisotropy();
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#5c4636');
+const camera=new THREE.PerspectiveCamera(32,1,.1,120);
+const camBase=new THREE.Vector3(.4,13,6.2),look=new THREE.Vector3(.4,0,.4);
+camera.position.copy(camBase);camera.lookAt(look);
+
+function tex(w,h,draw,rep,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
+const std=(o)=>new THREE.MeshStandardMaterial(o);
+
+/* 실내 환경광 */
+const envScene=new THREE.Scene();
+const envTex=tex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff4e6');gr.addColorStop(.5,'#e6d6c2');gr.addColorStop(1,'#7d5f45');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#ffffff';g.fillRect(18,26,54,36);});
+envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10,32,16),new THREE.MeshBasicMaterial({map:envTex,side:THREE.BackSide,color:'#8c8279'})));
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(envScene,.04).texture;
+
+/* 텍스처 */
+const woodT=tex(1024,512,(g,w,h)=>{g.fillStyle='#d6b48a';g.fillRect(0,0,w,h);for(let i=0;i<280;i++){const y=rnd()*h,a=.04+rnd()*.14,amp=2+rnd()*6,f=.003+rnd()*.01;g.strokeStyle=`rgba(${120+rnd()*40|0},${78+rnd()*30|0},45,${a})`;g.lineWidth=.6+rnd()*2.2;g.beginPath();for(let x=0;x<=w;x+=8){const yy=y+Math.sin(x*f+i)*amp;if(x)g.lineTo(x,yy);else g.moveTo(x,yy);}g.stroke();}for(let k=1;k<4;k++){g.fillStyle='rgba(90,60,35,.22)';g.fillRect(0,k*h/4-1,w,2);}},[2,2]);
+const matT=tex(1024,688,(g,w,h)=>{g.fillStyle='#86a98d';g.fillRect(0,0,w,h);const s=w/40;for(let i=0;i*s<=w;i++){g.strokeStyle=i%5?'rgba(255,255,255,.18)':'rgba(255,255,255,.42)';g.lineWidth=i%5?1:2;g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();}for(let j=0;j*s<=h;j++){g.strokeStyle=j%5?'rgba(255,255,255,.18)':'rgba(255,255,255,.42)';g.lineWidth=j%5?1:2;g.beginPath();g.moveTo(0,j*s);g.lineTo(w,j*s);g.stroke();}g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,h);g.lineTo(h,0);g.moveTo(w-h,h);g.lineTo(w,0);g.stroke();g.fillStyle='rgba(255,255,255,.55)';g.font='16px sans-serif';for(let i=0;i<40;i+=5)g.fillText(String(i),i*s+4,16);for(let i=0;i<4000;i++){g.fillStyle='rgba(30,50,35,.05)';g.fillRect(rnd()*w,rnd()*h,2,2);}});
+function leatherTex(base){return tex(512,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<40;i++){const x=rnd()*w,y=rnd()*h,r=40+rnd()*120,gr=g.createRadialGradient(x,y,0,x,y,r),d=rnd()<.5;gr.addColorStop(0,d?'rgba(60,30,10,.12)':'rgba(255,235,210,.10)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}for(let i=0;i<9000;i++){g.fillStyle=rnd()<.5?'rgba(40,20,5,.13)':'rgba(255,240,220,.10)';g.fillRect(rnd()*w,rnd()*h,1+rnd()*1.5,1+rnd()*1.5);}},[.45,.45]);}
+const bumpT=tex(512,512,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let i=0;i<14000;i++){const v=rnd()<.5?60:200;g.fillStyle=`rgba(${v},${v},${v},.25)`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2);}},[.45,.45],false);
+const paperT=tex(512,672,(g,w,h)=>{g.fillStyle='#f8f3ea';g.fillRect(0,0,w,h);g.strokeStyle='rgba(80,70,60,.55)';g.lineWidth=2;const R=(x,y,ww,hh,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+ww,y,x+ww,y+hh,r);g.arcTo(x+ww,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+ww,y,r);g.closePath();g.stroke();};R(60,110,390,250,24);R(60,400,390,160,24);g.setLineDash([6,8]);g.lineWidth=1.5;R(76,126,358,218,14);R(76,416,358,128,14);g.setLineDash([]);g.fillStyle='rgba(70,60,50,.75)';g.font='26px "Gowun Dodum", sans-serif';g.fillText('카드지갑 · 1:1 패턴',60,70);g.font='18px sans-serif';g.fillText('바깥판 95 × 62',70,385);g.fillText('포켓 95 × 38',70,590);});
+const linenT=tex(256,256,(g,w,h)=>{g.fillStyle='#eee4d3';g.fillRect(0,0,w,h);for(let i=0;i<w;i+=3){g.fillStyle=`rgba(120,100,70,${.04+rnd()*.07})`;g.fillRect(i,0,1,h);g.fillRect(0,i,w,1);}},[3,3]);
+const rulerT=tex(1024,96,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#dfe2e4');gr.addColorStop(1,'#b7bbbf');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='rgba(40,40,45,.8)';for(let i=0;i*10<w;i++){const l=i%10===0?34:i%5===0?24:14;g.fillRect(12+i*10,0,1.5,l);}g.font='16px sans-serif';for(let i=0;i*100<w-40;i++)g.fillText(String(i),8+i*100,56);});
+const dotT=tex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);},null,false);
+const petalT=tex(64,64,(g)=>{const gr=g.createRadialGradient(32,42,2,32,34,32);gr.addColorStop(0,'#fff0f2');gr.addColorStop(1,'#f0a6b6');g.fillStyle=gr;g.beginPath();g.moveTo(32,61);g.bezierCurveTo(5,44,7,12,25,5);g.lineTo(32,14);g.lineTo(39,5);g.bezierCurveTo(57,12,59,44,32,61);g.fill();});
+
+/* 재질 */
+const wood=std({color:'#b98a5e',roughness:.5}),brass=std({color:'#c9a25a',metalness:.8,roughness:.35}),steel=std({color:'#cfd3d6',metalness:.9,roughness:.25});
+const thread=std({color:'#f3e6c8',roughness:.8});
+
+/* 책상, 매트, 소품 평면 */
+const desk=new THREE.Mesh(new THREE.BoxGeometry(18,.4,11),std({map:woodT,roughness:.55}));desk.position.y=-.2;scene.add(desk);
+function flat(w,h,m,x,y,z,r){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.rotation.set(-Math.PI/2,0,r);p.position.set(x,y,z);scene.add(p);return p;}
+flat(7.2,4.84,std({map:matT,roughness:.85}),-.6,.012,.3,.04);
+flat(2.6,3.4,std({map:paperT,roughness:.9}),5.4,.008,-2.6,.14);
+flat(3.2,2.4,std({map:linenT,roughness:.95}),-5.6,.006,2.5,.1);
+
+/* 가죽 형태 */
+function rr(x0,y0,x1,y1,r){const s=new THREE.Shape();s.moveTo(x0+r,y0);s.lineTo(x1-r,y0);s.quadraticCurveTo(x1,y0,x1,y0+r);s.lineTo(x1,y1-r);s.quadraticCurveTo(x1,y1,x1-r,y1);s.lineTo(x0+r,y1);s.quadraticCurveTo(x0,y1,x0,y1-r);s.lineTo(x0,y0+r);s.quadraticCurveTo(x0,y0,x0+r,y0);return s;}
+function slab(shape,depth,m){const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:2,curveSegments:8});g.rotateX(-Math.PI/2);return new THREE.Mesh(g,m);}
+const leather=(c,cc)=>new THREE.MeshPhysicalMaterial({map:leatherTex(c),bumpMap:bumpT,bumpScale:.012,roughness:.6,clearcoat:cc,clearcoatRoughness:.55});
+
+/* 만들고 있는 카드지갑 */
+const wallet=new THREE.Group();
+wallet.add(slab(rr(-1.3,-.85,1.3,.85,.16),.035,leather('#c08453',.22)));
+const pocket=slab(rr(-1.3,-.85,1.3,.12,.16),.03,leather('#b3764a',.18));pocket.position.y=.05;wallet.add(pocket);
+const holes=[],st=.1;
+for(let z=-.02;z<.75;z+=st)holes.push([-1.2,z]);
+for(let x=-1.2;x<1.2;x+=st)holes.push([x,.75]);
+for(let z=.75;z>=-.03;z-=st)holes.push([1.2,z]);
+const dummy=new THREE.Object3D();
+const holeMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.014,.014,.006,6),std({color:'#3b2414',roughness:.9}),holes.length);
+holes.forEach((p,i)=>{dummy.position.set(p[0],.089,p[1]);dummy.rotation.set(0,0,0);dummy.updateMatrix();holeMesh.setMatrixAt(i,dummy.matrix);});
+wallet.add(holeMesh);
+const done=Math.floor(holes.length*.62);
+const stitch=new THREE.InstancedMesh(new THREE.BoxGeometry(.085,.012,.022),thread,done);
+for(let i=0;i<done;i++){const a=holes[i],b=holes[i+1];dummy.position.set((a[0]+b[0])/2,.093,(a[1]+b[1])/2);dummy.rotation.set(0,-Math.atan2(b[1]-a[1],b[0]-a[0])+.35,0);dummy.updateMatrix();stitch.setMatrixAt(i,dummy.matrix);}
+wallet.add(stitch);
+const last=holes[done];
+const tail=new THREE.CatmullRomCurve3([new THREE.Vector3(last[0],.095,last[1]),new THREE.Vector3(last[0]+.25,.28,last[1]-.15),new THREE.Vector3(last[0]+.55,.14,last[1]-.5),new THREE.Vector3(1.95,.03,-.45)]);
+wallet.add(new THREE.Mesh(new THREE.TubeGeometry(tail,40,.008,6,false),thread));
+const needle=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.55,6),steel);needle.rotation.set(0,.5,Math.PI/2);needle.position.set(2.15,.02,-.55);wallet.add(needle);
+wallet.position.set(-1.2,.012,.35);wallet.rotation.y=.07;scene.add(wallet);
+
+/* 자투리 가죽과 색 견본 */
+const scrapS=new THREE.Shape();scrapS.moveTo(0,0);scrapS.lineTo(1.6,.1);scrapS.quadraticCurveTo(2.05,.9,1.3,1.4);scrapS.lineTo(.2,1.2);scrapS.quadraticCurveTo(-.3,.6,0,0);
+const scrap=slab(scrapS,.035,leather('#9c5f36',.15));scrap.position.set(.9,.012,-.9);scrap.rotation.y=.4;scene.add(scrap);
+['#7a5235','#c98d5a','#9fb38a','#d9a3a0','#e9dcc4'].forEach((c,i)=>{const s=slab(rr(-.4,-.25,.4,.25,.06),.02,leather(c,.1));s.position.set(2.6+i*.28,.01+i*.012,-3.1+i*.13);s.rotation.y=-.3+i*.2;scene.add(s);});
+
+/* 금속 자 */
+const ruler=new THREE.Mesh(new THREE.BoxGeometry(4.6,.025,.42),std({map:rulerT,metalness:.7,roughness:.32}));ruler.position.set(1.0,.026,2.0);ruler.rotation.y=.06;scene.add(ruler);
+
+/* 목타용 송곳 */
+const awl=new THREE.Group(),awlIn=new THREE.Group();
+awlIn.add(new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.07,0],[.09,.1],[.085,.45],[.06,.6],[.035,.62],[0,.62]].map(p=>new THREE.Vector2(p[0],p[1])),18),wood));
+const fer=new THREE.Mesh(new THREE.CylinderGeometry(.036,.036,.06,12),brass);fer.position.y=.65;awlIn.add(fer);
+const blade=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.4,8),steel);blade.position.y=.88;awlIn.add(blade);
+const tip=new THREE.Mesh(new THREE.ConeGeometry(.012,.08,8),steel);tip.position.y=1.12;awlIn.add(tip);
+awlIn.rotation.z=-Math.PI/2;awl.add(awlIn);awl.position.set(2.5,.09,.9);awl.rotation.y=.5;scene.add(awl);
+
+/* 망치 */
+const mallet=new THREE.Group();
+const head=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.95,24),std({color:'#e6d6b8',roughness:.7}));head.rotation.x=Math.PI/2;head.position.y=.3;mallet.add(head);
+const handle=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,1.7,12),wood);handle.rotation.z=Math.PI/2-.08;handle.position.set(1.1,.2,0);mallet.add(handle);
+mallet.position.set(4.0,0,-.7);mallet.rotation.y=-.4;scene.add(mallet);
+
+/* 실타래와 바늘 */
+const spool=new THREE.Group();
+spool.add(new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.38,20),std({color:'#e9a3ad',roughness:.85})));
+[-.21,.21].forEach(y=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.05,24),wood);f.position.y=y;spool.add(f);});
+spool.position.set(3.7,.235,1.55);scene.add(spool);
+[[3.2,.06],[3.3,-.3]].forEach((p,i)=>{const n=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.6,6),steel);n.rotation.set(0,p[1],Math.PI/2);n.position.set(p[0],.01,1.05+i*.12);scene.add(n);});
+
+/* 머그잔 */
+const mug=new THREE.Group();
+mug.add(new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.47,0],[.5,.04],[.5,.86],[.47,.9],[.43,.86],[.43,.08],[0,.08]].map(p=>new THREE.Vector2(p[0],p[1])),32),std({color:'#f3efe7',roughness:.2,side:THREE.DoubleSide})));
+const tea=new THREE.Mesh(new THREE.CircleGeometry(.43,32),std({color:'#b8783f',roughness:.05}));tea.rotation.x=-Math.PI/2;tea.position.y=.72;mug.add(tea);
+const mh=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,12,24,Math.PI),std({color:'#f3efe7',roughness:.2}));mh.rotation.z=-Math.PI/2;mh.position.set(.5,.45,0);mug.add(mh);
+mug.position.set(5.3,0,1.9);scene.add(mug);
+
+/* 연필 */
+const pencil=new THREE.Group(),pIn=new THREE.Group();
+pIn.add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.4,6),std({color:'#8fae7e',roughness:.5})));
+const pt=new THREE.Mesh(new THREE.ConeGeometry(.045,.18,6),std({color:'#e2c49a',roughness:.7}));pt.position.y=.79;pIn.add(pt);
+pIn.rotation.z=Math.PI/2;pencil.add(pIn);pencil.position.set(4.7,.055,-2.0);pencil.rotation.y=.35;scene.add(pencil);
+
+/* 꽃병과 벚꽃 가지 */
+const vase=new THREE.Group();
+vase.add(new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.28,0],[.34,.25],[.3,.7],[.14,1.0],[.12,1.15],[.15,1.2],[0,1.2]].map(p=>new THREE.Vector2(p[0],p[1])),28),std({color:'#cfe2d4',roughness:.25})));
+const bark=std({color:'#5e4535',roughness:.9}),bloom=std({color:'#f6c3cc',roughness:.6}),core=std({color:'#f1d77e',roughness:.6});
+function rod(a,b,r){const d=new THREE.Vector3().subVectors(b,a),len=d.length(),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,len,6),bark);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m;}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+[[V(0,1.1,0),V(.6,2,.4)],[V(.6,2,.4),V(1.5,2.3,.8)],[V(.3,1.6,.2),V(-.3,2.2,.9)],[V(.6,2,.4),V(.95,2.6,-.3)],[V(.1,1.4,0),V(-.5,1.9,-.4)]].forEach(s=>vase.add(rod(s[0],s[1],.035)));
+const petalSph=new THREE.SphereGeometry(.075,8,6),coreSph=new THREE.SphereGeometry(.03,6,4);
+[V(1.5,2.3,.8),V(1.1,2.18,.62),V(.95,2.6,-.3),V(.8,2.35,.05),V(-.3,2.2,.9),V(-.05,1.95,.6),V(-.5,1.9,-.4),V(.6,2,.4),V(-.2,1.7,-.2),V(1.3,2.25,.72)].forEach(c=>{const f=new THREE.Group();for(let k=0;k<5;k++){const p=new THREE.Mesh(petalSph,bloom),a=k/5*Math.PI*2;p.position.set(Math.cos(a)*.07,0,Math.sin(a)*.07);p.scale.set(1,.45,1);f.add(p);}f.add(new THREE.Mesh(coreSph,core));f.position.copy(c);f.rotation.set(rnd()-.5,rnd()*6,rnd()-.5);vase.add(f);});
+vase.position.set(-6.3,0,-3.2);scene.add(vase);
+
+scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+desk.castShadow=false;
+
+/* 보이지 않는 창틀: 햇살을 창 모양으로 잘라낸다 */
+const WX=-8.5,OY0=3,OY1=8,OZ=3.2,MY=5.9;
+const caster=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+function cbox(sx,sy,sz,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),caster);m.position.set(x,y,z);m.castShadow=true;scene.add(m);}
+cbox(.3,10,50,WX,OY0-5,0);cbox(.3,20,50,WX,OY1+10,0);
+cbox(.3,OY1-OY0,20,WX,(OY0+OY1)/2,-OZ-10);cbox(.3,OY1-OY0,20,WX,(OY0+OY1)/2,OZ+10);
+cbox(.3,OY1-OY0,.16,WX,(OY0+OY1)/2,0);cbox(.3,.16,OZ*2,WX,MY,0);
+
+/* 창밖 나뭇잎 (그림자만 남긴다) */
+const leaves=new THREE.Group(),leafGeo=new THREE.SphereGeometry(1,8,6);
+for(let b=0;b<3;b++){const bx=-11-rnd()*1.5,by=8+b*.9+rnd()*.6,bz=-3+b*2.4+rnd();for(let i=0;i<22;i++){const l=new THREE.Mesh(leafGeo,caster);l.position.set(bx+(rnd()-.5)*1.2-(-11),by+(rnd()-.5)*1.4-9,bz+(rnd()-.5)*2.2);l.scale.set(.32,.05,.18);l.rotation.set(rnd()*3,rnd()*3,rnd()*3);l.castShadow=true;leaves.add(l);}}
+leaves.position.set(-11,9,0);scene.add(leaves);
+
+/* 빛 */
+const hemi=new THREE.HemisphereLight('#e6eefa','#b8916a',.32);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#fff2dc',2.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sc=sun.shadow.camera;sc.left=-16;sc.right=16;sc.top=16;sc.bottom=-16;sc.near=.5;sc.far=70;
+sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;sun.shadow.radius=6;scene.add(sun);scene.add(sun.target);
+const dir=new THREE.Vector3(),sunCol=new THREE.Color(),gold=new THREE.Color('#ffcc8f'),noon=new THREE.Color('#fff3e0');
+let hour=10,power=1;
+function setSun(){const u=(hour-8)/9,s=Math.sin(Math.PI*u),el=.42+.33*s,az=-.38+.76*u;dir.set(-Math.cos(el)*Math.cos(az),Math.sin(el),-Math.cos(el)*Math.sin(az)).normalize();sun.position.copy(dir).multiplyScalar(30);sunCol.copy(gold).lerp(noon,s);sun.color.copy(sunCol);sun.intensity=power*(1.7+.9*s);}
+setSun();
+
+/* 햇살 속 먼지 */
+function beam(x,y,z){if(dir.x>-.05)return 0;const t=(WX-x)/dir.x,yy=y+t*dir.y,zz=z+t*dir.z;if(yy<OY0||yy>OY1||Math.abs(zz)>OZ)return 0;if(Math.abs(zz)<.1||Math.abs(yy-MY)<.1)return 0;return Math.min(1,Math.min(yy-OY0,OY1-yy,OZ-Math.abs(zz))/.6);}
+const N=300,dp=new Float32Array(N*3),dc=new Float32Array(N*3),ds=new Float32Array(N);
+for(let i=0;i<N;i++){dp[i*3]=-5+rnd()*13;dp[i*3+1]=.2+rnd()*3.6;dp[i*3+2]=-4.5+rnd()*9;ds[i]=rnd()*10;}
+const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('color',new THREE.BufferAttribute(dc,3));
+const dust=new THREE.Points(dg,new THREE.PointsMaterial({size:.07,map:dotT,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(dust);
+
+/* 떨어지는 꽃잎 */
+const petals=new THREE.Group();scene.add(petals);
+const petalGeo=new THREE.PlaneGeometry(.17,.17),petalMat=std({map:petalT,alphaTest:.5,side:THREE.DoubleSide,roughness:.7});
+const pl=[];
+function spawn(p,top){const m=p.m;if(top){m.position.set(-8+rnd()*14,4+rnd()*3,-4.5+rnd()*9);p.v.set(.12+rnd()*.12,-(.22+rnd()*.2),(rnd()-.5)*.1);p.land=0;m.rotation.set(rnd()*6,rnd()*6,rnd()*6);}else{m.position.set(-6+rnd()*12,.02+rnd()*.004,-4+rnd()*8);m.rotation.set(-Math.PI/2,0,rnd()*6.3);p.land=4+rnd()*14;}}
+for(let i=0;i<26;i++){const m=new THREE.Mesh(petalGeo,petalMat);m.receiveShadow=true;petals.add(m);const p={m,v:new THREE.Vector3(),s:[rnd()*2-1,rnd()*2-1,rnd()*2-1],ph:rnd()*6,land:0};spawn(p,i%2===0);pl.push(p);}
+
+/* 화면 맞춤 */
+function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;const dist=camBase.distanceTo(look),v=2*Math.atan(6.25/(dist*camera.aspect))*180/Math.PI;camera.fov=Math.min(70,Math.max(30,v));camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(fit);ro.observe(stage);fit();
+
+/* 시점 기울기 */
+let px=0,py=0;
+if(!reduce){stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5;});stage.addEventListener('pointerleave',()=>{px=0;py=0;});}
+
+/* 패널 */
+const $=id=>document.getElementById(id);
+function fmt(v){const h=Math.floor(v),m=Math.min(50,Math.round((v-h)*6)*10),ap=h<12?'오전':'오후',hh=h>12?h-12:h;return `${ap} ${hh}:${String(m).padStart(2,'0')}`;}
+$('time').addEventListener('input',e=>{hour=+e.target.value;$('tOut').textContent=fmt(hour);setSun();});
+$('power').addEventListener('input',e=>{power=+e.target.value;$('pOut').textContent=Math.round(power*100)+'%';setSun();});
+$('soft').addEventListener('input',e=>{const v=+e.target.value;sun.shadow.radius=v;$('sOut').textContent=v<4?'또렷하게':v<9?'부드럽게':'아주 희미하게';});
+$('panel').addEventListener('submit',e=>e.preventDefault());
+const show={petals:true,dust:true,leaves:true};
+document.querySelectorAll('.toggles button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;show[k]=!show[k];b.setAttribute('aria-pressed',String(show[k]));if(k==='petals')petals.visible=show[k];if(k==='dust')dust.visible=show[k];if(k==='leaves')leaves.visible=show[k];}));
+
+/* 루프 */
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  camera.position.x+=(camBase.x+px*1.2-camera.position.x)*.05;
+  camera.position.z+=(camBase.z+py*.9-camera.position.z)*.05;
+  camera.lookAt(look);
+  if(!reduce){leaves.rotation.x=Math.sin(t*.7)*.035+Math.sin(t*1.9)*.008;leaves.rotation.z=Math.sin(t*.53)*.025;}
+  if(dust.visible){for(let i=0;i<N;i++){const k=i*3,s=ds[i];if(!reduce){dp[k+1]+=dt*(.025+.03*Math.sin(s+t*.3));dp[k]+=dt*.03*Math.sin(t*.2+s*3);dp[k+2]+=dt*.03*Math.cos(t*.17+s*2);if(dp[k+1]>3.9)dp[k+1]=.2;}const b=beam(dp[k],dp[k+1],dp[k+2])*(.55+.45*Math.sin(t*1.3+s*7))*power*.9;dc[k]=sunCol.r*b;dc[k+1]=sunCol.g*b;dc[k+2]=sunCol.b*b;}dg.attributes.position.needsUpdate=true;dg.attributes.color.needsUpdate=true;}
+  if(petals.visible&&!reduce){for(const p of pl){const m=p.m;if(p.land>0){p.land-=dt;if(p.land<=0)spawn(p,true);continue;}m.position.addScaledVector(p.v,dt);m.position.x+=Math.sin(t*1.4+p.ph)*dt*.25;m.rotation.x+=p.s[0]*dt*1.6;m.rotation.y+=p.s[1]*dt*1.2;m.rotation.z+=p.s[2]*dt*1.4;if(m.position.y<=.03||m.position.x>9){if(m.position.x>9){spawn(p,true);continue;}m.position.y=.02+rnd()*.004;m.rotation.set(-Math.PI/2,0,rnd()*6.3);p.land=8+rnd()*10;}}}
+  renderer.render(scene,camera);
+});
+}
+}
+</script>
+</body>
+</html>
