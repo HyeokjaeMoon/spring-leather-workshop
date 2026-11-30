@@ -183,7 +183,6 @@ const matSide=std({color:'#5f8468',roughness:.9});
 const mat=new THREE.Mesh(new THREE.BoxGeometry(MAT.w,.04,MAT.d),[matSide,matSide,std({map:matT,roughness:.85}),matSide,matSide,matSide]);
 mat.position.set(MAT.x,.02,MAT.z);mat.rotation.y=-.02;scene.add(mat);
 function flat(w,h,m,x,y,z,r){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.rotation.set(-Math.PI/2,0,r);p.position.set(x,y,z);return p;}
-scene.add(flat(3.0,2.3,std({map:linenT,roughness:.95}),-5.3,.004,2.4,.1));
 
 /* 손으로 집는 물건들. 모두 같은 방식으로 떠오른다 */
 const things=[];
@@ -274,7 +273,9 @@ const mug=new THREE.Group();
 mug.add(lathe([[0,0],[.47,0],[.5,.04],[.5,.86],[.47,.9],[.43,.86],[.43,.08],[0,.08]],std({color:'#f3efe7',roughness:.2,side:THREE.DoubleSide}),32));
 const tea=new THREE.Mesh(new THREE.CircleGeometry(.43,32),std({color:'#b8783f',roughness:.05}));tea.rotation.x=-Math.PI/2;tea.position.y=.72;mug.add(tea);
 const mh=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,12,24,Math.PI),std({color:'#f3efe7',roughness:.2}));mh.rotation.z=-Math.PI/2;mh.position.set(.5,.45,0);mug.add(mh);
-mug.position.set(-5.0,0,2.35);scene.add(mug);
+mug.position.set(-5.0,0,2.35);thing(mug,'머그잔',.3);
+/* 머그잔 받침 천 */
+{const g=new THREE.Group();g.add(flat(3.0,2.3,std({map:linenT,roughness:.95}),0,0,0,.1));g.position.set(-5.3,.004,2.4);thing(g,'천',.03);}
 const vase=new THREE.Group();
 vase.add(lathe([[0,0],[.28,0],[.34,.25],[.3,.7],[.14,1.0],[.12,1.15],[.15,1.2],[0,1.2]],std({color:'#cfe2d4',roughness:.25}),28));
 const bark=std({color:'#5e4535',roughness:.9}),bloom=std({color:'#f6c3cc',roughness:.6}),core=std({color:'#f1d77e',roughness:.6});
@@ -283,7 +284,7 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 [[V(0,1.1,0),V(.6,2,.4)],[V(.6,2,.4),V(1.5,2.3,.8)],[V(.3,1.6,.2),V(-.3,2.2,.9)],[V(.6,2,.4),V(.95,2.6,-.3)],[V(.1,1.4,0),V(-.5,1.9,-.4)]].forEach(s=>vase.add(rod(s[0],s[1],.035)));
 const petalSph=new THREE.SphereGeometry(.075,8,6),coreSph=new THREE.SphereGeometry(.03,6,4);
 [V(1.5,2.3,.8),V(1.1,2.18,.62),V(.95,2.6,-.3),V(.8,2.35,.05),V(-.3,2.2,.9),V(-.05,1.95,.6),V(-.5,1.9,-.4),V(.6,2,.4),V(-.2,1.7,-.2),V(1.3,2.25,.72)].forEach(c=>{const f=new THREE.Group();for(let k=0;k<5;k++){const p=new THREE.Mesh(petalSph,bloom),a=k/5*Math.PI*2;p.position.set(Math.cos(a)*.07,0,Math.sin(a)*.07);p.scale.set(1,.45,1);f.add(p);}f.add(new THREE.Mesh(coreSph,core));f.position.copy(c);f.rotation.set(rnd()-.5,rnd()*6,rnd()-.5);vase.add(f);});
-vase.position.set(-6.1,0,-2.9);scene.add(vase);
+vase.position.set(-6.1,0,-2.9);thing(vase,'벚꽃 화병',.25);
 
 scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 desk.castShadow=false;mat.castShadow=false;
@@ -335,7 +336,7 @@ const leatherMat=c=>new THREE.MeshPhysicalMaterial({map:sheetTex(c),bumpMap:shee
 const liningMat=new THREE.MeshStandardMaterial({map:sheetTex(LINING),bumpMap:sheetBump,bumpScale:.02,roughness:.95});
 let sheets=[];const drops=[];
 function placeOnMat(lc,tc){
-  sheets.forEach(s=>scene.remove(s));sheets=[];drops.length=0;
+  sheets.forEach(s=>{scene.remove(s);const i=things.indexOf(s);if(i>=0)things.splice(i,1);});sheets=[];drops.length=0;
   const lm=leatherMat(lc);
   const list=[
     {m:sheet(2.7,1.85,.035,lm),x:-2.1,z:-.85,r:.07},   /* 바깥판 */
@@ -350,10 +351,9 @@ function placeOnMat(lc,tc){
 function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;const dist=camBase.distanceTo(look),v=2*Math.atan(6.5/(dist*camera.aspect))*180/Math.PI;camera.fov=Math.min(70,Math.max(31,v));camera.updateProjectionMatrix();}
 new ResizeObserver(fit).observe(stage);fit();
 
-/* 마우스: 시점 살짝 기울기 + 물건 찾기 */
+/* 마우스: 물건 찾기 (시점은 고정) */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 let px=0,py=0,inside=false,hovered=null,down=null;
-const pickList=[desk,mat,...things];
 function aim(e){const r=stage.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5;ndc.set(px*2,-py*2);inside=true;}
 stage.addEventListener('pointermove',aim);
 stage.addEventListener('pointerleave',()=>{px=0;py=0;inside=false;});
@@ -362,7 +362,7 @@ stage.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.
 function pick(){
   if(!inside||bookOpen)return null;
   ray.setFromCamera(ndc,camera);
-  const hit=ray.intersectObjects(pickList,true)[0];
+  const hit=ray.intersectObjects([desk,mat,...things],true)[0];
   let o=hit&&hit.object;while(o&&!(o.userData&&o.userData.thing))o=o.parent;
   return o||null;
 }
@@ -399,9 +399,6 @@ $('place').addEventListener('click',()=>{
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
-  camera.position.x+=(camBase.x+px*.7-camera.position.x)*.05;
-  camera.position.z+=(camBase.z+py*.5-camera.position.z)*.05;
-  camera.lookAt(look);
 
   /* 떠오르기: 모든 물건이 같은 방식. 올리면 떠올라 흔들리고, 내리면 내려앉는다 */
   const now=pick();
@@ -415,7 +412,7 @@ renderer.setAnimationLoop(()=>{
   for(const d of drops){if(d.landed)continue;d.t+=dt;if(d.t<0)continue;const k=Math.min(1,d.t/.7),e=reduce?1:1-Math.pow(1-k,3);
     d.m.position.y=d.y1+(1.4-d.y1)*(1-e)+(reduce?0:Math.sin(k*Math.PI)*.15);
     d.m.rotation.y=d.r0+(d.r1-d.r0)*e;d.m.rotation.z=reduce?0:Math.sin(k*Math.PI*2)*.06*(1-k);
-    if(k>=1){d.landed=true;d.m.position.y=d.y1;d.m.rotation.z=0;sfx.thud();}}
+    if(k>=1){d.landed=true;d.m.position.y=d.y1;d.m.rotation.z=0;sfx.thud();thing(d.m,'가죽 조각',.12);}}
 
   if(!reduce){leaves.rotation.x=Math.sin(t*.7)*.035+Math.sin(t*1.9)*.008;leaves.rotation.z=Math.sin(t*.53)*.025;}
   for(let i=0;i<N;i++){const k=i*3,s=ds[i];if(!reduce){dp[k+1]+=dt*(.025+.03*Math.sin(s+t*.3));dp[k]+=dt*.03*Math.sin(t*.2+s*3);dp[k+2]+=dt*.03*Math.cos(t*.17+s*2);if(dp[k+1]>3.9)dp[k+1]=.2;}const b=beam(dp[k],dp[k+1],dp[k+2])*(.55+.45*Math.sin(t*1.3+s*7))*.9;dc[k]=sunCol.r*b;dc[k+1]=sunCol.g*b;dc[k+2]=sunCol.b*b;}
