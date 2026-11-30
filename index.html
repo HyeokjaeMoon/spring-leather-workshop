@@ -887,7 +887,7 @@ stage.addEventListener('pointerup',e=>{if(w4.down){work4Up();down=null;return;}i
 function pick(){
   if(!inside||panel)return null;
   ray.setFromCamera(ndc,camera);
-  const hit=ray.intersectObjects([desk,mat,...things],true)[0];
+  const hits=ray.intersectObjects([desk,mat,...things],true),real=hits.find(h=>!h.object.userData.hit),hit=real&&(real.object===desk||real.object===mat)?(hits.find(h=>h.object.userData.hit)||real):real;
   let o=hit&&hit.object;while(o&&!(o.userData&&o.userData.thing))o=o.parent;
   return o||null;
 }
