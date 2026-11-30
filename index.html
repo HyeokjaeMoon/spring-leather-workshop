@@ -727,7 +727,7 @@ function setPhase(p){phase=p;if(GUIDE[p])guide(GUIDE[p]);
 /* 판 위에 그리는 캔버스 (깎은 자리, 윤, 본드) */
 function overlay(parent,W,H,y,glossy){const cw=900,ch=Math.round(cw*H/W),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
   const g=cv.getContext('2d'),tx=new THREE.CanvasTexture(cv);tx.anisotropy=aniso;tx.encoding=THREE.sRGBEncoding;
-  const mat=glossy?new THREE.MeshPhysicalMaterial({map:tx,transparent:true,depthWrite:false,roughness:.1,clearcoat:1,clearcoatRoughness:.06,polygonOffset:true,polygonOffsetFactor:-2})
+  const mat=glossy?new THREE.MeshPhysicalMaterial({map:tx,transparent:true,depthWrite:false,roughness:.04,metalness:.1,clearcoat:1,clearcoatRoughness:.02,polygonOffset:true,polygonOffsetFactor:-2})
     :new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),mat);m.geometry.rotateX(-Math.PI/2);m.position.y=y;m.renderOrder=3;parent.add(m);
   return {m,cv,g,tx,W,H,s:cw/W,toC:(x,z)=>[(x/W+.5)*cw,(z/H+.5)*ch],dispose(){if(m.parent)m.parent.remove(m);tx.dispose();mat.dispose();}};}
@@ -743,11 +743,11 @@ function pocketEdge(){const P=PATTERNS[1],hz=-P.h/2,R=P.notch,x1=P.w/2-P.r,pts=[
 function drawEdge(){const E=w4.edge,o=w4.ov,g=o.g,lc=new THREE.Color(choice.leather?choice.leather.c:'#9a5a2e');
   const raw=new THREE.Color('#ead2b0'),dark=lc.clone().multiplyScalar(.5),c=new THREE.Color();
   g.clearRect(0,0,o.cv.width,o.cv.height);g.lineCap='round';
-  const at=i=>{const p=E.pts[i],n=E.nrm[i];return o.toC(p.x+n.x*.03,p.y+n.y*.03);};
+  const at=i=>{const p=E.pts[i],n=E.nrm[i];return o.toC(p.x+n.x*.045,p.y+n.y*.045);};
   if(phase==='edge'||phase==='needEdge'){g.setLineDash([10,8]);g.strokeStyle='rgba(255,250,238,.9)';g.lineWidth=3;g.beginPath();E.pts.forEach((p,i)=>{const [x,y]=at(i);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();g.setLineDash([]);}
   for(let i=0;i<E.pts.length-1;i++){if(!(E.shaved[i]&&E.shaved[i+1]))continue;const k=Math.min(1,E.polish[i]);c.copy(raw).lerp(dark,k);
-    const [x0,y0]=at(i),[x1,y1]=at(i+1);g.strokeStyle='#'+c.getHexString();g.lineWidth=16;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
-    if(k>.25){g.strokeStyle=`rgba(255,248,235,${.55*k})`;g.lineWidth=3;g.beginPath();g.moveTo(x0,y0-3);g.lineTo(x1,y1-3);g.stroke();}}
+    const [x0,y0]=at(i),[x1,y1]=at(i+1);g.strokeStyle='#'+c.getHexString();g.lineWidth=28;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+    if(k>.25){g.strokeStyle=`rgba(255,248,235,${.6*k})`;g.lineWidth=4;g.beginPath();g.moveTo(x0,y0-6);g.lineTo(x1,y1-6);g.stroke();}}
   o.tx.needsUpdate=true;}
 function nearestOpen(E,m,from,span){let best=from,bd=1e9;const n=E.pts.length;for(let i=Math.max(0,from-span);i<=Math.min(n-1,from+span);i++){const d=E.pts[i].distanceToSquared(m);if(d<bd){bd=d;best=i;}}return best;}
 function edgeGoal(E,i,m){const p=E.pts[i];let gx=p.x,gz=p.y;if(m){let dx=m.x-p.x,dz=m.y-p.y;const d=Math.hypot(dx,dz),lim=.08;if(d>lim){dx*=lim/d;dz*=lim/d;}gx+=dx*.6;gz+=dz*.6;}
@@ -768,11 +768,11 @@ function drawBandHint(){const o=w4.ov,g=o.g;g.clearRect(0,0,o.cv.width,o.cv.heig
   g.fillStyle='rgba(255,250,238,.10)';g.fillRect(0,0,o.cv.width,o.cv.height);g.restore();
   g.save();g.setLineDash([9,7]);g.strokeStyle='rgba(255,250,238,.85)';g.lineWidth=2.5;bandClip(g);g.stroke();g.restore();o.tx.needsUpdate=true;}
 function paintGlue(a,b){const B=w4.glue,o=w4.ov,g=o.g,R=.11,steps=Math.max(1,Math.ceil(a.distanceTo(b)/.03));
-  g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(226,206,160,.62)';
+  g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(176,132,70,.42)';
   for(let k=0;k<=steps;k++){const x=a.x+(b.x-a.x)*k/steps,z=a.y+(b.y-a.y)*k/steps,[cx,cy]=o.toC(x,z);g.beginPath();g.arc(cx,cy,R*o.s,0,7);g.fill();
     B.pts.forEach((p,i)=>{if(!B.done[i]&&(p.x-x)**2+(p.y-z)**2<R*R){B.done[i]=1;B.count++;}});}
   g.restore();o.tx.needsUpdate=true;}
-function fillGlue(){const o=w4.ov,g=o.g;g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(226,206,160,.62)';g.fillRect(0,0,o.cv.width,o.cv.height);g.restore();o.tx.needsUpdate=true;}
+function fillGlue(){const o=w4.ov,g=o.g;g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(176,132,70,.42)';g.fillRect(0,0,o.cv.width,o.cv.height);g.restore();o.tx.needsUpdate=true;}
 
 /* 자리 맞춤 목표: 안감은 바깥판과 같은 자리, 포켓은 아래 가장자리에 맞춘다 */
 function stackTarget(kind){const out=P_OUT(),lin=P_LINING();out.updateMatrixWorld(true);
