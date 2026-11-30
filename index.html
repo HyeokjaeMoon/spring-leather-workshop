@@ -214,36 +214,61 @@ const sfx={
 
 /* 라디오 배경음
    저장소에 music.mp3 가 있으면 그 곡을 반복해서 틀고,
-   없으면 브라우저가 직접 연주하는 잔잔한 곡(F장조, 느린 피아노와 화음)을 튼다 */
+   없으면 브라우저가 직접 연주하는 로파이 재즈를 튼다 */
 const radio={on:false,timer:0,next:0,step:0,el:null,fileOk:null,synth:false,chain:null,hiss:null};
-const PROG=[[53,57,60,64],[57,60,64,67],[58,62,65,69],[48,55,60,64],[50,57,60,65],[57,60,64,67],[58,62,65,69],[48,55,60,67]];
-const MEL=[72,74,77,79,81,84];
-const BEAT=60/66,EIGHTH=BEAT/2;
+/* 로파이 재즈: 76 BPM, 살짝 튀는 스윙, 로즈 피아노 화음 + 둥근 베이스 + 부드러운 드럼 + LP 잡음 */
+const RADIO_LVL=.38;
+const BEAT=60/76,SW=.62;
+const CH=[ /* [베이스, 화음] F장조 ii-V-I-vi, IV-iii-ii-V */
+  [43,[58,62,65,69]],[36,[58,64,69,74]],[41,[57,60,64,67]],[38,[53,57,60,64]],
+  [46,[57,62,65,69]],[45,[55,60,64,67]],[43,[58,62,65,69]],[36,[58,64,67,74]]];
+const PENTA=[77,79,81,84,86,89];
 const mtof=m=>440*Math.pow(2,(m-69)/12);
+const stepTime=st=>Math.floor(st/2)*BEAT+(st%2)*BEAT*SW;
 function radioChain(a){
   if(radio.chain)return radio.chain;
   const out=a.createGain();out.gain.value=0;out.connect(bgmG);
-  const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.connect(out);
-  const dl=a.createDelay(1);dl.delayTime.value=.42;const fb=a.createGain();fb.gain.value=.28;const wet=a.createGain();wet.gain.value=.3;
-  lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(out);
-  const padLp=a.createBiquadFilter();padLp.type='lowpass';padLp.frequency.value=900;padLp.connect(lp);
-  return radio.chain={out,inp:lp,pad:padLp};
+  const warm=a.createBiquadFilter();warm.type='lowpass';warm.frequency.value=3200;warm.Q.value=.3;warm.connect(out);
+  const keys=a.createBiquadFilter();keys.type='lowpass';keys.frequency.value=1700;keys.connect(warm);
+  const dl=a.createDelay(1);dl.delayTime.value=BEAT*.75;const fb=a.createGain();fb.gain.value=.25;const wet=a.createGain();wet.gain.value=.22;
+  keys.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(warm);
+  const low=a.createBiquadFilter();low.type='lowpass';low.frequency.value=420;low.connect(warm);
+  const wow=a.createOscillator(),wowG=a.createGain();wow.frequency.value=.45;wowG.gain.value=7;wow.connect(wowG);wow.start();
+  return radio.chain={out,warm,keys,low,wow:wowG};
 }
-function pluck(a,m,t,v){const f=mtof(m),g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);g.connect(radio.chain.inp);
-  [[1,1],[2,.22],[3,.06]].forEach(([k,amp])=>{const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.value=f*k;og.gain.value=amp;o.connect(og);og.connect(g);o.start(t);o.stop(t+2.5);});}
-function pad(a,ch,t,dur){ch.forEach(m=>[-4,4].forEach(c=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=mtof(m);o.detune.value=c;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+1.1);g.gain.setValueAtTime(.022,t+dur-.2);g.gain.linearRampToValueAtTime(0,t+dur+1.2);o.connect(g);g.connect(radio.chain.pad);o.start(t);o.stop(t+dur+1.3);}));}
-function bass(a,m,t,v){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=mtof(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+1.7);o.connect(g);g.connect(radio.chain.inp);o.start(t);o.stop(t+1.8);}
-function playStep(a,st,t){const bar=Math.floor(st/8)%PROG.length,pos=st%8,ch=PROG[bar];
-  if(pos===0){pad(a,ch,t,EIGHTH*8);bass(a,ch[0]-12,t,.12);}
-  if(pos===4)bass(a,ch[0]-12,t,.07);
-  if(Math.random()<(pos%2?.22:.5))pluck(a,ch[(Math.random()*4)|0]+12,t,.05+Math.random()*.03);
-  if(pos%4===2&&Math.random()<.3)pluck(a,MEL[(Math.random()*MEL.length)|0],t,.045);}
-function startSynth(){const a=actx();if(!a||radio.synth||!radio.on)return;radio.synth=true;radio.next=a.currentTime+.1;radio.step=0;
-  radio.timer=setInterval(()=>{if(!radio.on)return;while(radio.next<a.currentTime+.4){playStep(a,radio.step,radio.next);radio.next+=EIGHTH;radio.step++;}},90);}
+function osc(a,type,f,t,end,dest,amp){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;radio.chain.wow.connect(o.detune);g.gain.value=amp;o.connect(g);g.connect(dest);o.start(t);o.stop(end);return o;}
+function rhodes(a,m,t,dur,v){const f=mtof(m),g=a.createGain(),end=t+dur+.9;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(v*.35,t+Math.min(dur,1.2));g.gain.setValueAtTime(v*.35,t+dur);g.gain.exponentialRampToValueAtTime(.0001,end);g.connect(radio.chain.keys);
+  osc(a,'sine',f,t,end,g,1);osc(a,'sine',f*2,t,end,g,.12);
+  const tg=a.createGain();tg.gain.setValueAtTime(.18,t);tg.gain.exponentialRampToValueAtTime(.0001,t+.25);tg.connect(g);osc(a,'sine',f*7,t,t+.3,tg,1);}
+function chord(a,notes,t,dur,v){notes.forEach((m,i)=>rhodes(a,m,t+i*.018,dur,v));}
+function bassNote(a,m,t,dur,v){const g=a.createGain(),end=t+dur+.1;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(v*.5,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,end);g.connect(radio.chain.low);osc(a,'triangle',mtof(m),t,end,g,1);}
+function nbuf(a,len){const n=Math.floor(a.sampleRate*len),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
+function hit(a,t,len,type,freq,q,v){const s=a.createBufferSource();s.buffer=radio.nb||(radio.nb=nbuf(a,.5));const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(f);f.connect(g);g.connect(radio.chain.warm);s.start(t);s.stop(t+len+.02);}
+function kick(a,t,v){const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(105,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g);g.connect(radio.chain.warm);o.start(t);o.stop(t+.34);}
+function snare(a,t,v){hit(a,t,.2,'bandpass',1700,.7,v);const o=a.createOscillator(),g=a.createGain();o.frequency.value=185;g.gain.setValueAtTime(v*.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+.08);o.connect(g);g.connect(radio.chain.warm);o.start(t);o.stop(t+.1);}
+function playStep(a,st,t){const bar=Math.floor(st/8)%CH.length,pos=st%8,[root,notes]=CH[bar],nextRoot=CH[(bar+1)%CH.length][0];
+  const hum=()=>(Math.random()-.5)*.012;
+  /* 드럼 */
+  if(pos===0||pos===5||(pos===3&&Math.random()<.3))kick(a,t+hum(),pos===0?.42:.3);
+  if(pos===2||pos===6)snare(a,t+.012+hum(),.16);
+  hit(a,t+hum(),.045,'highpass',7500,.5,pos%2?.022:.035);
+  /* 화음 */
+  if(pos===0)chord(a,notes,t,BEAT*2.4,.032);
+  if(pos===5&&Math.random()<.55)chord(a,notes,t,BEAT*1.1,.022);
+  /* 베이스 */
+  if(pos===0)bassNote(a,root,t,BEAT*1.3,.2);
+  if(pos===3&&Math.random()<.5)bassNote(a,root+7,t,BEAT*.5,.13);
+  if(pos===4)bassNote(a,root+(Math.random()<.5?12:7),t,BEAT*.9,.15);
+  if(pos===7&&Math.random()<.5)bassNote(a,nextRoot+(Math.random()<.5?1:-1),t,BEAT*.4,.12);
+  /* 가끔 흘러나오는 멜로디 */
+  if((pos===1||pos===4||pos===7)&&Math.random()<.18)rhodes(a,PENTA[(Math.random()*PENTA.length)|0],t,BEAT*.8,.03);}
+function startSynth(){const a=actx();if(!a||radio.synth||!radio.on)return;radio.synth=true;radio.t0=a.currentTime+.1;radio.step=0;
+  radio.timer=setInterval(()=>{if(!radio.on)return;while(radio.t0+stepTime(radio.step)<a.currentTime+.4){playStep(a,radio.step,radio.t0+stepTime(radio.step));radio.step++;}},90);}
 function stopSynth(){clearInterval(radio.timer);radio.synth=false;}
-function hissOn(a){const n=a.sampleRate*2,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;f.Q.value=.6;const g=a.createGain();g.gain.value=.01;s.connect(f);f.connect(g);g.connect(radio.chain.out);s.start();radio.hiss=s;}
+function hissOn(a){const n=a.sampleRate*3,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++){d[i]=(Math.random()*2-1)*.5;if(Math.random()<.00012){const k=Math.random()*.9+.3;for(let j=0;j<40&&i+j<n;j++)d[i+j]+=k*(1-j/40)*(Math.random()<.5?-1:1);}}const s=a.createBufferSource();s.buffer=b;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;f.Q.value=.5;const g=a.createGain();g.gain.value=.03;s.connect(f);f.connect(g);g.connect(radio.chain.out);s.start();radio.hiss=s;}
 function radioOn(){const a=actx();if(!a)return;radioChain(a);radio.on=true;
-  const o=radio.chain.out.gain;o.cancelScheduledValues(a.currentTime);o.setValueAtTime(o.value,a.currentTime);o.linearRampToValueAtTime(1,a.currentTime+1.4);
+  const o=radio.chain.out.gain;o.cancelScheduledValues(a.currentTime);o.setValueAtTime(o.value,a.currentTime);o.linearRampToValueAtTime(RADIO_LVL,a.currentTime+1.4);
   if(!radio.hiss)hissOn(a);
   if(!radio.el){const el=new Audio();radio.el=el;el.loop=true;el.preload='auto';
     const fail=()=>{if(radio.fileOk!==null)return;radio.fileOk=false;startSynth();};
