@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
 /* 1단계: 햇살 책상 로비와 수첩
+   2단계: 연필 설정 메모, 라디오 배경음, 설명서 종이, 물건 밑 바닥 그림자
    메뉴는 따로 없다. 책상 위 물건이 곧 메뉴다. */
 :root{--ink:#3a2f26;--muted:#7b6a5a;--paper:#fbf6ec;--line:rgba(90,70,50,.18);--accent:#c4697a}
 *{box-sizing:border-box}
@@ -57,8 +58,44 @@ button.item[aria-pressed=true]{border-color:var(--accent);background:#fff}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);padding:9px 18px;border-radius:99px;background:rgba(255,250,243,.92);font-size:15px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 연필 설정 메모 */
+.memo{position:relative;width:min(430px,100%);max-height:92vh;overflow:auto;background:#fffaf0;border-radius:4px;padding:34px 30px 22px;box-shadow:0 24px 60px rgba(40,25,15,.45);background-image:repeating-linear-gradient(transparent 0 29px,rgba(120,150,170,.16) 29px 30px);background-position:0 22px;transform:translateY(24px) rotate(-3deg) scale(.94);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.book.on .memo{transform:rotate(-1deg)}
+.memo::before{content:"";position:absolute;top:0;left:50%;width:110px;height:26px;transform:translateX(-50%) rotate(2deg);background:rgba(232,190,170,.75)}
+.memo h2{margin:0 0 2px;font:700 22px/1.25 "Gowun Batang",serif}
+.memo .sub{margin:0 0 10px;color:var(--muted);font-size:14px}
+.memo fieldset{border:0;margin:0;padding:8px 0 6px;border-top:1.5px dashed var(--line)}
+.memo legend{padding:0;margin-bottom:4px;color:var(--muted);font-size:14px}
+.row{display:grid;grid-template-columns:76px 1fr 42px;align-items:center;gap:10px;min-height:36px}
+.row output{text-align:right;font-size:14px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.chk{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer}
+.chk small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.chks{display:flex;flex-wrap:wrap;gap:4px 20px}
+.memo .close,.manual .close{top:10px;right:10px;box-shadow:0 2px 6px rgba(40,25,15,.2)}
+.memo .note{margin:10px 0 0;color:var(--muted);font-size:13px}
+/* 설명서 */
+.manual{position:relative;width:min(780px,100%);max-height:92vh;overflow:auto;background:#f8f3ea;border-radius:6px;padding:30px 34px 24px;box-shadow:0 24px 60px rgba(40,25,15,.45);transform:translateY(30px) rotate(2deg) scale(.92);transform-origin:80% 100%;transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+.book.on .manual{transform:none}
+.manual h2{margin:0;font:700 25px/1.25 "Gowun Batang",serif}
+.manual .sub{margin:2px 0 16px;color:var(--muted);font-size:14.5px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.steps li{display:grid;grid-template-columns:30px 66px 1fr;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1.5px solid transparent;background:rgba(255,255,255,.5)}
+.steps .n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(196,105,122,.85);color:#fff;font-size:14px}
+.steps b{display:block;font-size:16.5px;font-weight:400}
+.steps span.d{display:block;font-size:13.5px;color:var(--muted);line-height:1.45}
+.steps em{display:block;font-style:normal;font-size:12.5px;color:#9a7f68;margin-top:2px}
+.steps li.now{border-color:var(--accent);background:#fff}
+.steps li.now .n::after{content:""}
+.steps li.done{opacity:.6}
+.steps .tag{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;vertical-align:2px}
+.manual .foot{margin:14px 0 0;text-align:center;color:var(--muted);font-size:14px}
+@media(max-width:700px){.steps{grid-template-columns:1fr}}
 @media(max-width:700px){.spread{grid-template-columns:1fr;max-height:92vh;overflow:auto}.page.left,.page.right{border-radius:8px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.spread{transform:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.spread,.memo,.manual{transform:none!important}}
+body.calm *{transition:none!important}body.calm .spread,body.calm .memo,body.calm .manual{transform:none!important}
 </style>
 </head>
 <body>
@@ -104,6 +141,41 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     <button class="close" id="close" aria-label="수첩 닫기">×</button>
   </div>
 </div>
+<div class="book" id="memoBox" role="dialog" aria-modal="true" aria-label="설정 메모" aria-hidden="true">
+  <div class="memo">
+    <h2>설정 메모</h2>
+    <p class="sub">바꾼 내용은 이 브라우저에 남아요.</p>
+    <fieldset><legend>소리</legend>
+      <label class="row"><span>효과음</span><input type="range" id="sSfx" min="0" max="100" step="5"><output id="oSfx"></output></label>
+      <label class="row"><span>배경음</span><input type="range" id="sBgm" min="0" max="100" step="5"><output id="oBgm"></output></label>
+    </fieldset>
+    <fieldset><legend>햇살</legend>
+      <label class="row"><span>햇살 세기</span><input type="range" id="sSun" min="0" max="100" step="5"><output id="oSun"></output></label>
+      <label class="chk"><input type="checkbox" id="sReal"><span>현실 시간 따라가기<small id="oReal"></small></span></label>
+    </fieldset>
+    <fieldset><legend>효과</legend>
+      <div class="chks">
+        <label class="chk"><input type="checkbox" id="sPetal"><span>꽃잎</span></label>
+        <label class="chk"><input type="checkbox" id="sDust"><span>먼지</span></label>
+        <label class="chk"><input type="checkbox" id="sLeaf"><span>나뭇잎 그림자</span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>움직임</legend>
+      <label class="chk"><input type="checkbox" id="sCalm"><span>움직임 줄이기<small>물건이 떠오르지 않고, 꽃잎과 먼지가 멈춰요.</small></span></label>
+    </fieldset>
+    <button class="close" data-close aria-label="설정 메모 닫기">×</button>
+  </div>
+</div>
+
+<div class="book" id="manualBox" role="dialog" aria-modal="true" aria-label="설명서" aria-hidden="true">
+  <div class="manual">
+    <h2>카드지갑 만드는 순서</h2>
+    <p class="sub">책상 위 도구를 하나씩 집어 들어, 실제 공방과 같은 순서로 만들어요.</p>
+    <ol class="steps" id="steps"></ol>
+    <p class="foot">점수도 실패도 없어요. 천천히, 손이 가는 대로.</p>
+    <button class="close" data-close aria-label="설명서 닫기">×</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -111,7 +183,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 {
 const $=id=>document.getElementById(id);
 const stage=$('stage'),cv=$('c');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* 설정: 연필 메모에서 바꾸고, 이 브라우저에 남긴다 (작품은 남기지 않는다) */
+const SKEY='spring-leather-settings';
+const S={sfx:80,bgm:50,sun:40,real:true,petal:true,dust:true,leaf:true,calm:matchMedia('(prefers-reduced-motion: reduce)').matches};
+try{const v=JSON.parse(localStorage.getItem(SKEY)||'null');if(v&&typeof v==='object')for(const k in S)if(typeof v[k]===typeof S[k])S[k]=v[k];}catch(e){}
+function saveS(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+let reduce=S.calm;
 
 /* 고를 수 있는 색 */
 const LEATHERS=[{k:'tan',name:'탄',c:'#c9a06e'},{k:'cognac',name:'코냑',c:'#9a5a2e'},{k:'sage',name:'세이지',c:'#93a883'},{k:'rose',name:'더스티 로즈',c:'#c58e8c'}];
@@ -119,16 +197,63 @@ const THREADS=[{k:'ivory',name:'아이보리',c:'#f2ead8'},{k:'pink',name:'분�
 const LINING='#eadfc9';
 
 /* 소리: 파일 없이 브라우저에서 바로 만든다 */
-let ac=null;
-function actx(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A();}if(ac.state==='suspended')ac.resume();return ac;}
-function noise(dur,freq,q,vol,delay=0){const a=actx();if(!a)return;const t0=a.currentTime+delay,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(.02,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t0);s.stop(t0+dur+.02);}
-function tone(f0,f1,dur,vol,delay=0){const a=actx();if(!a)return;const t0=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.02);}
+let ac=null,sfxG=null,bgmG=null;
+const vol=v=>Math.pow(v/100,2)*1.4;
+function actx(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A();sfxG=ac.createGain();sfxG.connect(ac.destination);bgmG=ac.createGain();bgmG.connect(ac.destination);setVolumes();}if(ac.state==='suspended')ac.resume();return ac;}
+function setVolumes(){if(!ac)return;sfxG.gain.setTargetAtTime(vol(S.sfx),ac.currentTime,.03);bgmG.gain.setTargetAtTime(vol(S.bgm),ac.currentTime,.05);}
+function noise(dur,freq,q,vol,delay=0){const a=actx();if(!a)return;const t0=a.currentTime+delay,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(.02,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(f);f.connect(g);g.connect(sfxG);s.start(t0);s.stop(t0+dur+.02);}
+function tone(f0,f1,dur,vol,delay=0){const a=actx();if(!a)return;const t0=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(sfxG);o.start(t0);o.stop(t0+dur+.02);}
 const sfx={
   page(){noise(.22,2200,.6,.10);noise(.18,3400,.8,.06,.08);},
   close(){noise(.12,1500,.7,.08);tone(180,90,.09,.06,.02);},
   tick(){noise(.035,3200,2.5,.07);},
-  thud(){tone(120,55,.18,.16);noise(.07,500,1,.07);}
+  thud(){tone(120,55,.18,.16);noise(.07,500,1,.07);},
+  knob(){noise(.03,1900,3,.09);tone(950,700,.035,.05);},
+  tune(){const a=actx();if(!a||S.sfx===0)return;const t0=a.currentTime,n=Math.floor(a.sampleRate*.5),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const src=a.createBufferSource();src.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(500,t0);f.frequency.exponentialRampToValueAtTime(2600,t0+.32);f.frequency.exponentialRampToValueAtTime(1200,t0+.48);const g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.05,t0+.06);g.gain.exponentialRampToValueAtTime(.0001,t0+.5);src.connect(f);f.connect(g);g.connect(sfxG);src.start(t0);src.stop(t0+.52);}
 };
+
+/* 라디오 배경음
+   저장소에 music.mp3 가 있으면 그 곡을 반복해서 틀고,
+   없으면 브라우저가 직접 연주하는 잔잔한 곡(F장조, 느린 피아노와 화음)을 튼다 */
+const radio={on:false,timer:0,next:0,step:0,el:null,fileOk:null,synth:false,chain:null,hiss:null};
+const PROG=[[53,57,60,64],[57,60,64,67],[58,62,65,69],[48,55,60,64],[50,57,60,65],[57,60,64,67],[58,62,65,69],[48,55,60,67]];
+const MEL=[72,74,77,79,81,84];
+const BEAT=60/66,EIGHTH=BEAT/2;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function radioChain(a){
+  if(radio.chain)return radio.chain;
+  const out=a.createGain();out.gain.value=0;out.connect(bgmG);
+  const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.connect(out);
+  const dl=a.createDelay(1);dl.delayTime.value=.42;const fb=a.createGain();fb.gain.value=.28;const wet=a.createGain();wet.gain.value=.3;
+  lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(out);
+  const padLp=a.createBiquadFilter();padLp.type='lowpass';padLp.frequency.value=900;padLp.connect(lp);
+  return radio.chain={out,inp:lp,pad:padLp};
+}
+function pluck(a,m,t,v){const f=mtof(m),g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);g.connect(radio.chain.inp);
+  [[1,1],[2,.22],[3,.06]].forEach(([k,amp])=>{const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.value=f*k;og.gain.value=amp;o.connect(og);og.connect(g);o.start(t);o.stop(t+2.5);});}
+function pad(a,ch,t,dur){ch.forEach(m=>[-4,4].forEach(c=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=mtof(m);o.detune.value=c;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+1.1);g.gain.setValueAtTime(.022,t+dur-.2);g.gain.linearRampToValueAtTime(0,t+dur+1.2);o.connect(g);g.connect(radio.chain.pad);o.start(t);o.stop(t+dur+1.3);}));}
+function bass(a,m,t,v){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=mtof(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+1.7);o.connect(g);g.connect(radio.chain.inp);o.start(t);o.stop(t+1.8);}
+function playStep(a,st,t){const bar=Math.floor(st/8)%PROG.length,pos=st%8,ch=PROG[bar];
+  if(pos===0){pad(a,ch,t,EIGHTH*8);bass(a,ch[0]-12,t,.12);}
+  if(pos===4)bass(a,ch[0]-12,t,.07);
+  if(Math.random()<(pos%2?.22:.5))pluck(a,ch[(Math.random()*4)|0]+12,t,.05+Math.random()*.03);
+  if(pos%4===2&&Math.random()<.3)pluck(a,MEL[(Math.random()*MEL.length)|0],t,.045);}
+function startSynth(){const a=actx();if(!a||radio.synth||!radio.on)return;radio.synth=true;radio.next=a.currentTime+.1;radio.step=0;
+  radio.timer=setInterval(()=>{if(!radio.on)return;while(radio.next<a.currentTime+.4){playStep(a,radio.step,radio.next);radio.next+=EIGHTH;radio.step++;}},90);}
+function stopSynth(){clearInterval(radio.timer);radio.synth=false;}
+function hissOn(a){const n=a.sampleRate*2,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;f.Q.value=.6;const g=a.createGain();g.gain.value=.01;s.connect(f);f.connect(g);g.connect(radio.chain.out);s.start();radio.hiss=s;}
+function radioOn(){const a=actx();if(!a)return;radioChain(a);radio.on=true;
+  const o=radio.chain.out.gain;o.cancelScheduledValues(a.currentTime);o.setValueAtTime(o.value,a.currentTime);o.linearRampToValueAtTime(1,a.currentTime+1.4);
+  if(!radio.hiss)hissOn(a);
+  if(!radio.el){const el=new Audio();radio.el=el;el.loop=true;el.preload='auto';
+    const fail=()=>{if(radio.fileOk!==null)return;radio.fileOk=false;startSynth();};
+    el.addEventListener('error',fail,{once:true});el.src='music.mp3';
+    try{a.createMediaElementSource(el).connect(radio.chain.out);}catch(e){}
+    el.play().then(()=>{radio.fileOk=true;if(!radio.on)el.pause();}).catch(fail);}
+  else if(radio.fileOk)radio.el.play().catch(()=>{});
+  else if(radio.fileOk===false)startSynth();}
+function radioOff(){if(!ac||!radio.on)return;radio.on=false;const o=radio.chain.out.gain;o.cancelScheduledValues(ac.currentTime);o.setValueAtTime(o.value,ac.currentTime);o.linearRampToValueAtTime(0,ac.currentTime+.6);
+  setTimeout(()=>{if(radio.on)return;stopSynth();if(radio.el&&radio.fileOk)radio.el.pause();if(radio.hiss){radio.hiss.stop();radio.hiss=null;}},700);}
 
 let renderer=null;
 try{if(window.THREE)renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){renderer=null;}
@@ -186,7 +311,14 @@ function flat(w,h,m,x,y,z,r){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h)
 
 /* 손으로 집는 물건들. 모두 같은 방식으로 떠오른다 */
 const things=[];
-function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,ry0:g.rotation.y,ph:rnd()*6};things.push(g);scene.add(g);return g;}
+/* 바닥 그림자: 해 방향과 상관없이 물건이 책상에 닿아 있는 느낌을 주는 아주 옅은 그림자. 들어 올리면 옅어지고 퍼진다 */
+const blobT=tex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.45,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);},null,false);
+const blobGeo=new THREE.PlaneGeometry(1,1);blobGeo.rotateX(-Math.PI/2);
+const BLOB=.26;
+function blob(g){g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g.blobSrc||g),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+  const m=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({map:blobT,color:'#3b2414',transparent:true,opacity:BLOB,depthWrite:false}));
+  m.position.set(c.x,b.min.y+.012,c.z);m.scale.set(sz.x*1.2+.15,1,sz.z*1.2+.15);m.renderOrder=1;scene.add(m);return {m,sx:m.scale.x,sz:m.scale.z};}
+function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,ry0:g.rotation.y,ph:rnd()*6,blob:lift>.2?blob(g):null};things.push(g);scene.add(g);return g;}
 const lathe=(pts,m,seg=18)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg),m);
 
 /* 칼 */
@@ -251,22 +383,23 @@ let notebook;
  i.add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.4,6),std({color:'#8fae7e',roughness:.5})));
  const pt=new THREE.Mesh(new THREE.ConeGeometry(.045,.18,6),std({color:'#e2c49a',roughness:.7}));pt.position.y=.79;i.add(pt);
  const lead=new THREE.Mesh(new THREE.ConeGeometry(.014,.05,6),std({color:'#333',roughness:.6}));lead.position.y=.87;i.add(lead);
- i.rotation.z=Math.PI/2;g.add(i);g.position.set(5.75,.045,-2.45);g.rotation.y=1.35;thing(g,'연필',.28);}
-/* 라디오 (왼쪽) */
+ i.rotation.z=Math.PI/2;g.add(i);g.position.set(5.75,.045,-2.45);g.rotation.y=1.35;thing(g,'연필',.28,()=>openPanel(memoBox));}
+/* 라디오 (왼쪽). 누르면 배경음이 켜지고, 켜져 있는 동안 눈금판에 불이 들어온다 */
+let radioDial;
 {const g=new THREE.Group();
  const s=new THREE.Shape(),W=.8,H=.95,R=.16;s.moveTo(-W+R,0);s.lineTo(W-R,0);s.quadraticCurveTo(W,0,W,R);s.lineTo(W,H-R);s.quadraticCurveTo(W,H,W-R,H);s.lineTo(-W+R,H);s.quadraticCurveTo(-W,H,-W,H-R);s.lineTo(-W,R);s.quadraticCurveTo(-W,0,-W+R,0);
  const bg=new THREE.ExtrudeGeometry(s,{depth:.62,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:3,curveSegments:10});bg.translate(0,0,-.31);
  g.add(new THREE.Mesh(bg,std({color:'#9fc2ad',roughness:.45})));
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(.82,.56),std({map:grilleT,roughness:.8}));gr.position.set(-.28,.46,.345);g.add(gr);
- const dl=new THREE.Mesh(new THREE.PlaneGeometry(.46,.24),std({map:dialT,roughness:.4}));dl.position.set(.44,.62,.345);g.add(dl);
+ const dl=new THREE.Mesh(new THREE.PlaneGeometry(.46,.24),std({map:dialT,roughness:.4,emissive:'#ffc47a',emissiveIntensity:0}));radioDial=dl;dl.position.set(.44,.62,.345);g.add(dl);
  [.32,.56].forEach(x=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(.075,.08,.07,18),std({color:'#efe3c8',roughness:.4}));k.rotation.x=Math.PI/2;k.position.set(x,.27,.37);g.add(k);});
  const hd=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,8,24,Math.PI),std({color:'#7a5236',roughness:.5}));hd.position.y=.98;hd.scale.y=.55;g.add(hd);
  const an=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,1.3,6),steel);an.position.set(.95,1.35,-.15);an.rotation.z=-.5;g.add(an);
- g.position.set(-5.05,0,-.75);g.rotation.y=.32;thing(g,'라디오',.3);}
+ g.position.set(-5.05,0,-.75);g.rotation.y=.32;thing(g,'라디오',.3,toggleRadio);}
 /* 설명서 종이 (매트 오른쪽 아래에 깔려 삐져나와 있다) */
 {const g=new THREE.Group();
  const p=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.12),std({map:manualT,roughness:.9}));p.rotation.x=-Math.PI/2;g.add(p);
- g.position.set(2.75,.006,2.0);g.rotation.y=-.55;thing(g,'설명서',.022);}
+ g.position.set(2.75,.006,2.0);g.rotation.y=-.55;thing(g,'설명서',.022,()=>{renderSteps();openPanel(manualBox);});}
 
 /* 장식: 머그잔과 벚꽃 */
 const mug=new THREE.Group();
@@ -284,7 +417,7 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 [[V(0,1.1,0),V(.6,2,.4)],[V(.6,2,.4),V(1.5,2.3,.8)],[V(.3,1.6,.2),V(-.3,2.2,.9)],[V(.6,2,.4),V(.95,2.6,-.3)],[V(.1,1.4,0),V(-.5,1.9,-.4)]].forEach(s=>vase.add(rod(s[0],s[1],.035)));
 const petalSph=new THREE.SphereGeometry(.075,8,6),coreSph=new THREE.SphereGeometry(.03,6,4);
 [V(1.5,2.3,.8),V(1.1,2.18,.62),V(.95,2.6,-.3),V(.8,2.35,.05),V(-.3,2.2,.9),V(-.05,1.95,.6),V(-.5,1.9,-.4),V(.6,2,.4),V(-.2,1.7,-.2),V(1.3,2.25,.72)].forEach(c=>{const f=new THREE.Group();for(let k=0;k<5;k++){const p=new THREE.Mesh(petalSph,bloom),a=k/5*Math.PI*2;p.position.set(Math.cos(a)*.07,0,Math.sin(a)*.07);p.scale.set(1,.45,1);f.add(p);}f.add(new THREE.Mesh(coreSph,core));f.position.copy(c);f.rotation.set(rnd()-.5,rnd()*6,rnd()-.5);vase.add(f);});
-vase.position.set(-6.1,0,-2.9);thing(vase,'벚꽃 화병',.25);
+vase.position.set(-6.1,0,-2.9);vase.blobSrc=vase.children[0];thing(vase,'벚꽃 화병',.25);
 
 scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 desk.castShadow=false;mat.castShadow=false;
@@ -306,8 +439,8 @@ const sun=new THREE.DirectionalLight('#fff2dc',1);sun.castShadow=true;sun.shadow
 const sc=sun.shadow.camera;sc.left=-16;sc.right=16;sc.top=16;sc.bottom=-16;sc.near=.5;sc.far=70;
 sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;sun.shadow.radius=12;scene.add(sun);scene.add(sun.target);
 const dir=new THREE.Vector3(),sunCol=new THREE.Color(),gold=new THREE.Color('#ffcc8f'),noon=new THREE.Color('#fff3e0');
-const power=.4;let hour=10;
-function clockHour(){const d=new Date();return Math.min(17,Math.max(8,d.getHours()+d.getMinutes()/60));}
+let power=S.sun/100,hour=10;
+function clockHour(){if(!S.real)return 10;const d=new Date();return Math.min(17,Math.max(8,d.getHours()+d.getMinutes()/60));}
 function setSun(){const u=(hour-8)/9,s=Math.sin(Math.PI*u),el=.42+.33*s,az=-.38+.76*u;dir.set(-Math.cos(el)*Math.cos(az),Math.sin(el),-Math.cos(el)*Math.sin(az)).normalize();sun.position.copy(dir).multiplyScalar(30);sunCol.copy(gold).lerp(noon,s);sun.color.copy(sunCol);sun.intensity=power*(1.7+.9*s)*1.6;}
 hour=clockHour();setSun();
 setInterval(()=>{hour=clockHour();setSun();},60000);
@@ -360,7 +493,7 @@ stage.addEventListener('pointerleave',()=>{px=0;py=0;inside=false;});
 stage.addEventListener('pointerdown',e=>{aim(e);down={x:e.clientX,y:e.clientY};});
 stage.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;aim(e);const o=pick();if(moved<8&&o&&o.userData.onClick)o.userData.onClick();});
 function pick(){
-  if(!inside||bookOpen)return null;
+  if(!inside||panel)return null;
   ray.setFromCamera(ndc,camera);
   const hit=ray.intersectObjects([desk,mat,...things],true)[0];
   let o=hit&&hit.object;while(o&&!(o.userData&&o.userData.thing))o=o.parent;
@@ -368,17 +501,65 @@ function pick(){
 }
 
 /* 수첩 */
-const book=$('book');let bookOpen=false,choice={item:null,leather:null,thread:null},hinted=false;
-function openBook(){
-  bookOpen=true;hovered=null;stage.classList.remove('point');
-  book.classList.add('on');book.setAttribute('aria-hidden','false');sfx.page();
-  if(!hinted){hinted=true;$('hint').classList.add('off');}
-  setTimeout(()=>$(choice.item?'place':'pickWallet').focus(),50);
+/* 펼쳐지는 종이들(수첩, 설정 메모, 설명서): 한 번에 하나만 열린다. 바깥을 누르거나 Esc로 닫는다 */
+const book=$('book'),memoBox=$('memoBox'),manualBox=$('manualBox');
+let panel=null,choice={item:null,leather:null,thread:null},hinted=false;
+function openPanel(el,focusEl){
+  if(panel)closePanel(true);
+  panel=el;hovered=null;stage.classList.remove('point');
+  el.classList.add('on');el.setAttribute('aria-hidden','false');sfx.page();
+  setTimeout(()=>{const f=focusEl||el.querySelector('input,button');if(f)f.focus();},50);
 }
-function closeBook(){if(!bookOpen)return;bookOpen=false;book.classList.remove('on');book.setAttribute('aria-hidden','true');sfx.close();}
+function closePanel(quiet){if(!panel)return;panel.classList.remove('on');panel.setAttribute('aria-hidden','true');panel=null;if(!quiet)sfx.close();}
+function openBook(){openPanel(book,$(choice.item?'place':'pickWallet'));if(!hinted){hinted=true;$('hint').classList.add('off');}}
+const closeBook=()=>closePanel();
 $('close').addEventListener('click',closeBook);
-book.addEventListener('click',e=>{if(e.target===book)closeBook();});
-addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closePanel()));
+[book,memoBox,manualBox].forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closePanel();}));
+addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();});
+
+/* 라디오 */
+function toggleRadio(){sfx.knob();if(radio.on){radioOff();toast('라디오를 껐어요');}else{sfx.tune();radioOn();toast(S.bgm?'라디오를 켰어요':'라디오를 켰어요 · 배경음 크기가 0이에요 (연필 메모에서 올릴 수 있어요)');}}
+
+/* 설정 메모 */
+const fmtHour=h=>{const hh=Math.floor(h),ap=hh<12?'오전':'오후',h12=hh>12?hh-12:hh;return `${ap} ${h12}시`;};
+function applyS(){
+  power=S.sun/100;hour=clockHour();setSun();
+  petals.visible=S.petal;dust.visible=S.dust;leaves.visible=S.leaf;
+  reduce=S.calm;document.body.classList.toggle('calm',S.calm);
+  setVolumes();
+  $('oSfx').textContent=S.sfx;$('oBgm').textContent=S.bgm;$('oSun').textContent=S.sun+'%';
+  $('oReal').textContent=S.real?`지금은 ${fmtHour(hour)} 햇살이에요.`:'끄면 오전 10시 햇살로 멈춰 있어요.';
+}
+[['sSfx','sfx'],['sBgm','bgm'],['sSun','sun']].forEach(([id,k])=>{const el=$(id);el.value=S[k];
+  el.addEventListener('input',()=>{S[k]=+el.value;applyS();saveS();});
+  el.addEventListener('change',()=>{if(k==='sfx')sfx.tick();});});
+[['sReal','real'],['sPetal','petal'],['sDust','dust'],['sLeaf','leaf'],['sCalm','calm']].forEach(([id,k])=>{const el=$(id);el.checked=S[k];
+  el.addEventListener('change',()=>{S[k]=el.checked;applyS();saveS();sfx.tick();});});
+applyS();
+
+/* 설명서: 지금 할 차례를 표시한다 */
+const ICON={
+  book:'<svg width="56" height="44" viewBox="0 0 56 44"><rect x="14" y="4" width="28" height="36" rx="3" fill="#b67f7c"/><rect x="17" y="7" width="22" height="30" rx="2" fill="none" stroke="#f6e7df" stroke-dasharray="2.5 2"/><rect x="34" y="4" width="2.5" height="38" fill="#7a3e3a"/></svg>',
+  knife:'<svg width="56" height="44" viewBox="0 0 56 44"><rect x="4" y="19" width="30" height="7" rx="3.5" fill="#7a5236"/><rect x="33" y="18.5" width="4" height="8" fill="#c9a25a"/><path d="M37 19h6l9 6h-15z" fill="#cfd3d6" stroke="#9aa0a4" stroke-width=".8"/></svg>',
+  edge:'<svg width="56" height="44" viewBox="0 0 56 44"><rect x="3" y="18" width="24" height="8" rx="4" fill="#cf9f68"/><rect x="27" y="19.5" width="3" height="5" fill="#c9a25a"/><rect x="30" y="21" width="14" height="2" fill="#a9afb3"/><rect x="44" y="19.5" width="4" height="5" fill="#cfd3d6"/></svg>',
+  slick:'<svg width="56" height="44" viewBox="0 0 56 44"><path d="M6 15h8l2 3h4l2-3h12l3 3h10v8h-10l-3 3h-12l-2-3h-4l-2 3h-8z" fill="#cf9f68"/></svg>',
+  glue:'<svg width="56" height="44" viewBox="0 0 56 44"><rect x="8" y="14" width="18" height="24" rx="3" fill="#e2b04f"/><rect x="8" y="21" width="18" height="8" fill="#f6efe0"/><rect x="10" y="10" width="14" height="5" rx="2" fill="#e9e3d8"/><rect x="28" y="28" width="22" height="3" rx="1.5" fill="#c45c4a" transform="rotate(-25 28 28)"/></svg>',
+  punch:'<svg width="56" height="44" viewBox="0 0 56 44"><rect x="4" y="18" width="20" height="6" rx="3" fill="#b98a5e"/><rect x="24" y="17" width="12" height="8" fill="#cfd3d6"/><path d="M36 17l4 1.5-4 1.5zm0 4l4 1.5-4 1.5z" fill="#9aa0a4"/><rect x="38" y="28" width="14" height="10" rx="4" fill="#e6d6b8"/></svg>',
+  thread:'<svg width="56" height="44" viewBox="0 0 56 44"><rect x="12" y="8" width="18" height="4" rx="1" fill="#b98a5e"/><rect x="14" y="12" width="14" height="20" fill="#f2ead8" stroke="#ddd0b6"/><rect x="12" y="32" width="18" height="4" rx="1" fill="#b98a5e"/><path d="M34 34l16-22" stroke="#9aa0a4" stroke-width="1.6"/><path d="M28 22q10 4 14 0" fill="none" stroke="#e8a0b0" stroke-width="1.3"/></svg>'
+};
+const STEPS=[
+  {t:'수첩에서 고르기',d:'카드지갑과 가죽·실 색을 고르면 가죽이 매트에 놓여요.',tools:'수첩',ic:['book']},
+  {t:'재단',d:'패턴 선을 따라 칼을 끌어 바깥판, 포켓, 안감을 잘라요.',tools:'칼',ic:['knife']},
+  {t:'포켓 입구 마감',d:'카드가 드나들 포켓 입구 모서리를 깎고 문질러 매끈하게.',tools:'엣지 도구, 문지르개',ic:['edge']},
+  {t:'본딩',d:'안감과 포켓 가장자리에 본드를 바르고 겹쳐 붙여요.',tools:'붓과 본드',ic:['glue']},
+  {t:'타공',d:'목타를 대고 망치로 톡톡, 바느질 구멍을 뚫어요.',tools:'목타, 망치',ic:['punch']},
+  {t:'바느질',d:'구멍을 따라 한 땀씩 누르고 당겨 꿰매요.',tools:'바늘과 실',ic:['thread']},
+  {t:'전체 엣지 마감',d:'테두리 전체를 깎고 문질러 윤을 내면 완성!',tools:'엣지 도구, 문지르개',ic:['slick']}
+];
+function renderSteps(){const now=sheets.length?1:0;
+  $('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<now?'done':i===now?'now':''}"><span class="n">${i<now?'✓':i+1}</span><span>${s.ic.map(k=>ICON[k]).join('')}</span><span><b>${s.t}${i===now?'<span class="tag">지금 할 차례</span>':''}</b><span class="d">${s.d}</span><em>도구: ${s.tools}</em></span></li>`).join('');}
+
 $('pickWallet').addEventListener('click',()=>{choice.item='wallet';$('pickWallet').setAttribute('aria-pressed','true');$('wait').hidden=true;$('colors').hidden=false;sfx.page();refresh();});
 function swatches(el,list,key){list.forEach(it=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked','false');b.setAttribute('aria-pressed','false');b.innerHTML=`<i style="background:${it.c}"></i>${it.name}`;b.addEventListener('click',()=>{choice[key]=it;el.querySelectorAll('button').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);x.setAttribute('aria-checked',on);});sfx.tick();refresh();});el.appendChild(b);});}
 swatches($('swLeather'),LEATHERS,'leather');swatches($('swThread'),THREADS,'thread');
@@ -404,9 +585,11 @@ renderer.setAnimationLoop(()=>{
   const now=pick();
   if(now!==hovered){hovered=now;stage.classList.toggle('point',!!(hovered&&hovered.userData.onClick));}
   for(const o of things){const u=o.userData,target=o===hovered?1:0;u.h+=(target-u.h)*Math.min(1,dt*(target?9:6));const h=u.h<.001?0:u.h;
-    const bob=reduce?0:Math.sin(t*3.4+u.ph)*.12;
-    o.position.y=u.y0+u.lift*h*(1+bob);
-    o.rotation.y=u.ry0+(reduce?0:Math.sin(t*2.6+u.ph)*.055*h);}
+    const bob=reduce?0:Math.sin(t*3.4+u.ph)*.12,up=reduce?0:h;
+    o.position.y=u.y0+u.lift*up*(1+bob);
+    o.rotation.y=u.ry0+(reduce?0:Math.sin(t*2.6+u.ph)*.055*h);
+    if(u.blob){const b=u.blob;b.m.material.opacity=BLOB*(1-.55*up);b.m.scale.x=b.sx*(1+.25*up);b.m.scale.z=b.sz*(1+.25*up);}}
+  if(radioDial)radioDial.material.emissiveIntensity+=((radio.on?.55:0)-radioDial.material.emissiveIntensity)*Math.min(1,dt*4);
 
   /* 매트로 내려앉는 가죽 */
   for(const d of drops){if(d.landed)continue;d.t+=dt;if(d.t<0)continue;const k=Math.min(1,d.t/.7),e=reduce?1:1-Math.pow(1-k,3);
@@ -422,7 +605,7 @@ renderer.setAnimationLoop(()=>{
 });
 
 /* 확인용 (개발 도구에서만 쓴다) */
-window.__lobby={things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
+window.__lobby={settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
 }
 }
 </script>
