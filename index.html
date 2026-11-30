@@ -388,7 +388,12 @@ const BLOB=.26;
 function blob(g){g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g.blobSrc||g),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const m=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({map:blobT,color:'#3b2414',transparent:true,opacity:BLOB,depthWrite:false}));
   m.position.set(c.x,b.min.y+.012,c.z);m.scale.set(sz.x*1.2+.15,1,sz.z*1.2+.15);m.renderOrder=1;scene.add(m);return {m,sx:m.scale.x,sz:m.scale.z};}
-function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,ry0:g.rotation.y,ph:rnd()*6,blob:lift>.2?blob(g):null};things.push(g);scene.add(g);return g;}
+/* 누르는 범위: 가는 도구도 쉽게 집히도록, 물건보다 조금 큰 보이지 않는 상자를 붙인다 */
+const hitMat=new THREE.MeshBasicMaterial();
+function hitBox(g){const src=g.blobSrc||g,p=g.position.clone(),ry=g.rotation.y;g.position.set(0,0,0);g.rotation.y=0;g.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(src),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());g.position.copy(p);g.rotation.y=ry;g.updateMatrixWorld(true);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(sz.x+.22,Math.max(sz.y,.1)+.1,sz.z+.22),hitMat);m.position.copy(c);m.visible=false;m.userData.hit=true;g.add(m);}
+function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,ry0:g.rotation.y,ph:rnd()*6,blob:lift>.2?blob(g):null};if(lift>.2)hitBox(g);things.push(g);scene.add(g);return g;}
 const lathe=(pts,m,seg=18)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg),m);
 
 /* 칼 */
@@ -399,7 +404,7 @@ let knife;const knifeMats=[];let edgeObj,slickObj,glueObj,brushObj;
  const s=new THREE.Shape();s.moveTo(-.05,0);s.lineTo(.05,0);s.lineTo(.02,.34);s.lineTo(-.05,.2);s.closePath();
  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false}),steel);bl.position.set(0,.95,-.006);i.add(bl);
  i.rotation.z=-Math.PI/2;g.add(i);g.position.set(4.3,.075,-1.45);g.rotation.y=.08;knife=thing(g,'칼',.28,()=>pickKnife());
- g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffffff');m.material.emissiveIntensity=0;knifeMats.push(m.material);}});}
+ g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffffff');m.material.emissiveIntensity=0;knifeMats.push(m.material);}});}
 /* 목타 */
 {const g=new THREE.Group();
  const h=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.72,14),wood);h.rotation.z=Math.PI/2;h.position.x=-.3;g.add(h);
@@ -672,7 +677,7 @@ function makeTool(key,obj,axis,len){const t={key,obj,axis:axis.clone().normalize
     parent:obj.parent,homeP:obj.parent===scene?new THREE.Vector3(obj.position.x,obj.userData.y0,obj.position.z):obj.position.clone(),
     homeQ:obj.parent===scene?new THREE.Quaternion().setFromEuler(new THREE.Euler(0,obj.userData.ry0,0)):obj.quaternion.clone(),
     q:new THREE.Quaternion().setFromUnitVectors(axis.clone().normalize(),HOLD_DIR),top:obj.parent===scene?obj:obj.parent};
-  obj.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffffff');m.material.emissiveIntensity=0;t.mats.push(m.material);}});
+  obj.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffffff');m.material.emissiveIntensity=0;t.mats.push(m.material);}});
   tools[key]=t;return t;}
 makeTool('edge',edgeObj,new THREE.Vector3(1,0,0),1.04);
 makeTool('slick',slickObj,new THREE.Vector3(1,0,0),1.0);
@@ -994,7 +999,7 @@ renderer.setAnimationLoop(()=>{
 });
 
 /* 확인용 (개발 도구에서만 쓴다) */
-window.__lobby={edgePts:()=>w4.edge.pts.map(p=>__lobby.proj(1,p.x,null,p.y)),w4:()=>({phase,edge:w4.edge&&[w4.edge.count,w4.edge.pts.length],glue:w4.glue&&[w4.glue.count,w4.glue.pts.length],press:w4.press,tool:w4.tool&&w4.tool.key}),toolXY:k=>{const o=k==='glue'?glueObj:k==='edge'?edgeObj:slickObj,w=o.localToWorld(new THREE.Vector3(k==='glue'?0:.5,k==='glue'?.25:0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},proj:(o,x,y,z)=>{const pc=pieces[o],w=pc.localToWorld(new THREE.Vector3(x,y==null?pc.depth+.006:y,z)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},weather:()=>WEATHER.k,amb:()=>amb.on,glowDbg:()=>({on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
+window.__lobby={dbgPick:()=>{const o=pick();return o&&[o.userData.name,!!o.userData.onClick,String(o.userData.onClick)]},edgePts:()=>w4.edge.pts.map(p=>__lobby.proj(1,p.x,null,p.y)),w4:()=>({phase,edge:w4.edge&&[w4.edge.count,w4.edge.pts.length],glue:w4.glue&&[w4.glue.count,w4.glue.pts.length],press:w4.press,tool:w4.tool&&w4.tool.key}),toolXY:k=>{const o=k==='glue'?glueObj:k==='edge'?edgeObj:slickObj,w=o.localToWorld(new THREE.Vector3(k==='glue'?0:.5,k==='glue'?.25:0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},proj:(o,x,y,z)=>{const pc=pieces[o],w=pc.localToWorld(new THREE.Vector3(x,y==null?pc.depth+.006:y,z)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},weather:()=>WEATHER.k,amb:()=>amb.on,glowDbg:()=>({on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
 }
 }
 </script>
