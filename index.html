@@ -22,6 +22,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#5c4636;color:var(--in
 .veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(110% 85% at 12% 8%,rgba(255,238,210,.26),transparent 55%),radial-gradient(140% 115% at 50% 50%,transparent 58%,rgba(60,40,25,.34))}
 .title{position:absolute;top:22px;left:28px;color:#fffaf2;text-shadow:0 1px 14px rgba(70,45,25,.55);pointer-events:none}
 .title h1{margin:0;font:700 30px/1.1 "Gowun Batang",serif;opacity:.92}
+.wx-cloudy .veil{background:radial-gradient(110% 85% at 12% 8%,rgba(235,232,228,.18),transparent 55%),radial-gradient(140% 115% at 50% 50%,transparent 55%,rgba(55,50,48,.36))}
+.wx-rain .veil{background:linear-gradient(rgba(120,140,165,.12),rgba(120,140,165,.12)),radial-gradient(140% 115% at 50% 50%,transparent 52%,rgba(40,48,60,.42))}
 .hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);margin:0;padding:7px 16px;border-radius:99px;background:rgba(255,250,243,.78);color:var(--ink);font-size:14.5px;pointer-events:none;transition:opacity .6s}
 .hint.off{opacity:0}
 .fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fffaf2;background:#8a6d50}
@@ -287,16 +289,31 @@ function radioOff(){if(!ac||!radio.on)return;radio.on=false;const o=radio.chain.
 /* 창밖 환경음: 늘 아주 작게 깔린다 (배경음 크기를 따른다)
    - 바람: 창문 너머로 스치는 부드러운 잡음, 천천히 커졌다 작아진다
    - 새: 몇 초에 한 번씩 서로 다른 세 가지 노래 (짹짹, 또르르, 휘-유)가 좌우 여기저기서 들린다 */
+/* 오늘의 날씨: 접속할 때마다 하나 정해진다 (맑음이 가장 자주). 햇살 밝기, 화면 빛깔, 창밖 소리가 함께 바뀐다 */
+const WEATHERS={
+  sunny:{name:'맑은 날',msg:'오늘은 햇살이 맑아요',sun:1,hemi:1,dust:1,wind:.07,bird:[2200,6500],rain:0},
+  cloudy:{name:'구름 낀 날',msg:'오늘은 구름이 살짝 꼈어요',sun:.45,hemi:.95,dust:.35,wind:.09,bird:[5000,10000],rain:0},
+  rain:{name:'봄비 내리는 날',msg:'오늘은 봄비가 내려요',sun:.2,hemi:.85,dust:.1,wind:.05,bird:[20000,25000],rain:1}};
+const WEATHER=(()=>{const q=new URLSearchParams(location.search).get('weather');if(WEATHERS[q])return Object.assign({k:q},WEATHERS[q]);const x=Math.random(),k=x<.5?'sunny':x<.75?'cloudy':'rain';return Object.assign({k},WEATHERS[k]);})();
 const amb={on:false,out:null,timer:0};
 function ambStart(){const a=actx();if(!a||amb.on)return;amb.on=true;
   const out=a.createGain();out.gain.setValueAtTime(0,a.currentTime);out.gain.linearRampToValueAtTime(1,a.currentTime+4);out.connect(bgmG);amb.out=out;
   const n=a.sampleRate*6,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5;}
   const src=a.createBufferSource();src.buffer=b;src.loop=true;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;
-  const wg=a.createGain();wg.gain.value=.07;const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=.06;lg.gain.value=.04;lfo.connect(lg);lg.connect(wg.gain);lfo.start();
+  const wg=a.createGain();wg.gain.value=WEATHER.wind;const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=.06;lg.gain.value=.04;lfo.connect(lg);lg.connect(wg.gain);lfo.start();
   src.connect(lp);lp.connect(wg);wg.connect(out);src.start();
   const air=a.createBiquadFilter();air.type='lowpass';air.frequency.value=6500;const dl=a.createDelay(.5);dl.delayTime.value=.13;const fb=a.createGain();fb.gain.value=.18;
   air.connect(out);air.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);amb.birds=air;
-  const loop=()=>{birdPhrase(a);amb.timer=setTimeout(loop,2200+Math.random()*6500);};amb.timer=setTimeout(loop,1500);}
+  const loop=()=>{birdPhrase(a);amb.timer=setTimeout(loop,WEATHER.bird[0]+Math.random()*WEATHER.bird[1]);};amb.timer=setTimeout(loop,WEATHER.rain?8000:1500);
+  if(WEATHER.rain)rainOn(a,out);}
+/* 봄비: 창에 부딪히는 잔잔한 빗소리 + 가끔 또옥 떨어지는 물방울 */
+function rainOn(a,out){const n=a.sampleRate*4,b=a.createBuffer(2,n,a.sampleRate);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);let last=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;last=last*.6+w*.4;d[i]=last*.6+(Math.random()<.0009?(Math.random()*2-1)*1.2:0);}}
+  const src=a.createBufferSource();src.buffer=b;src.loop=true;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;
+  const g=a.createGain();g.gain.value=.05;src.connect(hp);hp.connect(lp);lp.connect(g);g.connect(out);src.start();
+  const drip=()=>{if(!amb.on)return;const t=a.currentTime+.02,o=a.createOscillator(),gg=a.createGain(),f=1400+Math.random()*1600;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.05);
+    gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.012+Math.random()*.012,t+.004);gg.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(gg);gg.connect(out);o.start(t);o.stop(t+.08);
+    setTimeout(drip,300+Math.random()*1800);};setTimeout(drip,1200);}
 function chirp(a,t,f0,f1,dur,v,pan){const o=a.createOscillator(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;
   o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.012,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
@@ -488,14 +505,14 @@ for(let b=0;b<3;b++){const bx=-11-rnd()*1.5,by=8+b*.9+rnd()*.6,bz=-3+b*2.4+rnd()
 leaves.position.set(-11,9,0);scene.add(leaves);
 
 /* 빛: 햇살 세기 40%, 아주 희미한 그림자, 실제 시간을 따라가는 해 */
-const hemi=new THREE.HemisphereLight('#e6eefa','#b8916a',.5);scene.add(hemi);
+const hemi=new THREE.HemisphereLight(WEATHER.rain?'#d6dfea':'#e6eefa','#b8916a',.5*WEATHER.hemi);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff2dc',1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 const sc=sun.shadow.camera;sc.left=-16;sc.right=16;sc.top=16;sc.bottom=-16;sc.near=.5;sc.far=70;
 sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;sun.shadow.radius=12;scene.add(sun);scene.add(sun.target);
 const dir=new THREE.Vector3(),sunCol=new THREE.Color(),gold=new THREE.Color('#ffcc8f'),noon=new THREE.Color('#fff3e0');
 let power=S.sun/100,hour=10;
 function clockHour(){if(!S.real)return 10;const d=new Date();return Math.min(17,Math.max(8,d.getHours()+d.getMinutes()/60));}
-function setSun(){const u=(hour-8)/9,s=Math.sin(Math.PI*u),el=.42+.33*s,az=-.38+.76*u;dir.set(-Math.cos(el)*Math.cos(az),Math.sin(el),-Math.cos(el)*Math.sin(az)).normalize();sun.position.copy(dir).multiplyScalar(30);sunCol.copy(gold).lerp(noon,s);sun.color.copy(sunCol);sun.intensity=power*(1.7+.9*s)*1.6;}
+function setSun(){const u=(hour-8)/9,s=Math.sin(Math.PI*u),el=.42+.33*s,az=-.38+.76*u;dir.set(-Math.cos(el)*Math.cos(az),Math.sin(el),-Math.cos(el)*Math.sin(az)).normalize();sun.position.copy(dir).multiplyScalar(30);sunCol.copy(gold).lerp(noon,s);sun.color.copy(sunCol);sun.intensity=power*(1.7+.9*s)*1.6*WEATHER.sun;}
 hour=clockHour();setSun();
 setInterval(()=>{hour=clockHour();setSun();},60000);
 
@@ -713,7 +730,7 @@ function applyS(){
   reduce=S.calm;document.body.classList.toggle('calm',S.calm);
   setVolumes();
   $('oSfx').textContent=S.sfx;$('oBgm').textContent=S.bgm;$('oSun').textContent=S.sun+'%';
-  $('oReal').textContent=S.real?`지금은 ${fmtHour(hour)} 햇살이에요.`:'끄면 오전 10시 햇살로 멈춰 있어요.';
+  $('oReal').textContent=(S.real?`지금은 ${fmtHour(hour)}`:'오전 10시로 멈춰 있어요')+` · ${WEATHER.name}`;
 }
 [['sSfx','sfx'],['sBgm','bgm'],['sSun','sun']].forEach(([id,k])=>{const el=$(id);el.value=S[k];
   el.addEventListener('input',()=>{S[k]=+el.value;applyS();saveS();});
@@ -721,6 +738,7 @@ function applyS(){
 [['sReal','real'],['sPetal','petal'],['sDust','dust'],['sLeaf','leaf'],['sCalm','calm']].forEach(([id,k])=>{const el=$(id);el.checked=S[k];
   el.addEventListener('change',()=>{S[k]=el.checked;applyS();saveS();sfx.tick();});});
 applyS();
+document.body.classList.add('wx-'+WEATHER.k);setTimeout(()=>toast(WEATHER.msg),900);
 
 /* 설명서: 지금 할 차례를 표시한다 */
 const ICON={
@@ -783,14 +801,14 @@ renderer.setAnimationLoop(()=>{
     if(k>=1){d.landed=true;d.m.position.y=d.y1;d.m.rotation.z=0;sfx.thud();thing(d.m,'가죽 조각',.12);if(drops.every(x=>x.landed))onAllLanded();}}
 
   if(!reduce){leaves.rotation.x=Math.sin(t*.7)*.035+Math.sin(t*1.9)*.008;leaves.rotation.z=Math.sin(t*.53)*.025;}
-  for(let i=0;i<N;i++){const k=i*3,s=ds[i];if(!reduce){dp[k+1]+=dt*(.025+.03*Math.sin(s+t*.3));dp[k]+=dt*.03*Math.sin(t*.2+s*3);dp[k+2]+=dt*.03*Math.cos(t*.17+s*2);if(dp[k+1]>3.9)dp[k+1]=.2;}const b=beam(dp[k],dp[k+1],dp[k+2])*(.55+.45*Math.sin(t*1.3+s*7))*.9;dc[k]=sunCol.r*b;dc[k+1]=sunCol.g*b;dc[k+2]=sunCol.b*b;}
+  for(let i=0;i<N;i++){const k=i*3,s=ds[i];if(!reduce){dp[k+1]+=dt*(.025+.03*Math.sin(s+t*.3));dp[k]+=dt*.03*Math.sin(t*.2+s*3);dp[k+2]+=dt*.03*Math.cos(t*.17+s*2);if(dp[k+1]>3.9)dp[k+1]=.2;}const b=beam(dp[k],dp[k+1],dp[k+2])*(.55+.45*Math.sin(t*1.3+s*7))*.9*WEATHER.dust;dc[k]=sunCol.r*b;dc[k+1]=sunCol.g*b;dc[k+2]=sunCol.b*b;}
   dg.attributes.position.needsUpdate=true;dg.attributes.color.needsUpdate=true;
   if(!reduce){for(const p of pl){const m=p.m;if(p.land>0){p.land-=dt;if(p.land<=0)spawn(p,true);continue;}m.position.addScaledVector(p.v,dt);m.position.x+=Math.sin(t*1.4+p.ph)*dt*.25;m.rotation.x+=p.s[0]*dt*1.6;m.rotation.y+=p.s[1]*dt*1.2;m.rotation.z+=p.s[2]*dt*1.4;if(m.position.y<=.05||m.position.x>9){if(m.position.x>9){spawn(p,true);continue;}m.position.y=.05+rnd()*.004;m.rotation.set(-Math.PI/2,0,rnd()*6.3);p.land=8+rnd()*10;}}}
   renderer.render(scene,camera);
 });
 
 /* 확인용 (개발 도구에서만 쓴다) */
-window.__lobby={amb:()=>amb.on,glowDbg:()=>({on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
+window.__lobby={weather:()=>WEATHER.k,amb:()=>amb.on,glowDbg:()=>({on:glowOn,ki:knifeMats.length?knifeMats[0].emissiveIntensity:-1}),knifeXY:()=>{const w=knife.localToWorld(new THREE.Vector3(.5,0,0)).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];},cutPts:()=>job?job.pts.map(v=>{const w=localToWorld(v).project(camera),r=cv.getBoundingClientRect();return [r.left+(w.x+1)/2*r.width,r.top+(1-w.y)/2*r.height];}):null,phase:()=>phase,job:()=>job&&{n:jobIdx,count:job.count,total:job.pts.length},pieces:()=>pieces.length,settings:()=>({...S}),radio:()=>({on:radio.on,synth:radio.synth,file:radio.fileOk}),panel:()=>panel&&panel.id,things:()=>things.map(o=>o.userData.name),lifted:()=>things.filter(o=>o.userData.h>.05).map(o=>o.userData.name+' '+(o.position.y-o.userData.y0).toFixed(2)),sheets:()=>sheets.length,spool:()=>'#'+spoolMat.color.getHexString()};
 }
 }
 </script>
