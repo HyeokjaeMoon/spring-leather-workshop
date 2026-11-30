@@ -767,12 +767,18 @@ function bandClip(g){const B=w4.glue,o=w4.ov,P=B.P,cz=B.cz;g.beginPath();rrPath(
 function drawBandHint(){const o=w4.ov,g=o.g;g.clearRect(0,0,o.cv.width,o.cv.height);g.save();bandClip(g);g.clip('evenodd');
   g.fillStyle='rgba(255,250,238,.10)';g.fillRect(0,0,o.cv.width,o.cv.height);g.restore();
   g.save();g.setLineDash([9,7]);g.strokeStyle='rgba(255,250,238,.85)';g.lineWidth=2.5;bandClip(g);g.stroke();g.restore();o.tx.needsUpdate=true;}
-function paintGlue(a,b){const B=w4.glue,o=w4.ov,g=o.g,R=.11,steps=Math.max(1,Math.ceil(a.distanceTo(b)/.03));
-  g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(176,132,70,.42)';
-  for(let k=0;k<=steps;k++){const x=a.x+(b.x-a.x)*k/steps,z=a.y+(b.y-a.y)*k/steps,[cx,cy]=o.toC(x,z);g.beginPath();g.arc(cx,cy,R*o.s,0,7);g.fill();
-    B.pts.forEach((p,i)=>{if(!B.done[i]&&(p.x-x)**2+(p.y-z)**2<R*R){B.done[i]=1;B.count++;}});}
-  g.restore();o.tx.needsUpdate=true;}
-function fillGlue(){const o=w4.ov,g=o.g;g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(176,132,70,.42)';g.fillRect(0,0,o.cv.width,o.cv.height);g.restore();o.tx.needsUpdate=true;}
+/* 바른 자리는 칸마다 기억했다가 그대로 다시 그린다. 80%를 넘으면 아직 안 바른 곳에 하얀 점이 보인다 */
+function paintGlue(a,b){const B=w4.glue,R=.11,steps=Math.max(1,Math.ceil(a.distanceTo(b)/.03));let hit=0;
+  for(let k=0;k<=steps;k++){const x=a.x+(b.x-a.x)*k/steps,z=a.y+(b.y-a.y)*k/steps;
+    B.pts.forEach((p,i)=>{if(!B.done[i]&&(p.x-x)**2+(p.y-z)**2<R*R){B.done[i]=1;B.count++;hit++;}});}
+  if(hit)drawGlue();}
+function drawGlue(){const B=w4.glue,o=w4.ov,g=o.g,r0=.042*o.s;drawBandHint();
+  g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(176,132,70,.42)';g.beginPath();
+  B.pts.forEach((p,i)=>{if(!B.done[i])return;const [cx,cy]=o.toC(p.x,p.y);g.moveTo(cx+r0,cy);g.arc(cx,cy,r0,0,7);});g.fill();g.restore();
+  if(B.count>=B.pts.length*.8){g.fillStyle='rgba(255,255,255,.95)';g.beginPath();B.pts.forEach((p,i)=>{if(B.done[i])return;const [cx,cy]=o.toC(p.x,p.y);g.moveTo(cx+5,cy);g.arc(cx,cy,5,0,7);});g.fill();
+    if(!B.hinted){B.hinted=true;guide('거의 다 됐어요. 하얀 점이 남은 곳을 마저 발라 주세요');}}
+  o.tx.needsUpdate=true;}
+function fillGlue(){const B=w4.glue;B.done.fill(1);B.count=B.pts.length;drawGlue();}
 
 /* 자리 맞춤 목표: 안감은 바깥판과 같은 자리, 포켓은 아래 가장자리에 맞춘다 */
 function stackTarget(kind){const out=P_OUT(),lin=P_LINING();out.updateMatrixWorld(true);
@@ -817,7 +823,7 @@ function work4Move(dt){const out=P_OUT();
     edgeGoal(E,hit,m);if(d>0)drawEdge();let ok=0;E.polish.forEach(v=>{if(v>=1)ok++;});if(ok>=E.pts.length*.92){E.polish.fill(1);drawEdge();finishPhase();}return bd<.35?d:0;}
   if(phase==='glue1'||phase==='glue2'){const y=w4.ov.m.position.y,m=mouseOn(out,topY(out));if(!m)return 0;
     w4.tool.goal.copy(out.localToWorld(new THREE.Vector3(m.x,y-.003,m.y)));if(!w4.prev){w4.prev=m;return 0;}const d=m.distanceTo(w4.prev);paintGlue(w4.prev,m);w4.prev=m;
-    if(w4.glue.count>=w4.glue.pts.length*.86)finishPhase();return d;}
+    if(w4.glue.count>=w4.glue.pts.length-Math.max(2,Math.floor(w4.glue.pts.length*.01)))finishPhase();return d;}
   if(w4.drag){const mw=new THREE.Vector3();ray.setFromCamera(ndc,camera);if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.4),mw))return 0;
     const pc=w4.drag.pc,T=stackTarget(phase==='place1'?1:2),goal=mw.add(w4.drag.off);goal.y=.35;pc.position.lerp(goal,reduce?1:Math.min(1,dt*18));
     if(Math.hypot(pc.position.x-T.p.x,pc.position.z-T.p.z)<1.5)pc.quaternion.slerp(T.q,Math.min(1,dt*6));return 0;}
