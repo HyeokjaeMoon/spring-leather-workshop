@@ -578,7 +578,7 @@ let notebook,pencilObj;
     const rg=new THREE.Mesh(new THREE.TorusGeometry(.1,.025,8,18),ring);rg.rotation.x=Math.PI/2;rg.position.set(-.2,0,sgn*.1);h.add(rg);
     const arm=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,.03),ring);arm.position.set(-.07,0,sgn*.05);h.add(arm);return h;};
   const a=half(1),b=half(-1);b.position.y=.014;g.add(a,b);const pin=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.05,10),blade);pin.position.y=.01;g.add(pin);
-  g.userData.blades=[a,b];g.position.set(5.95,.05,-.72);scissorsObj=thing(g,'가위',.22,()=>clickTool('scissors'));}}
+  g.position.set(5.95,.05,-.72);scissorsObj=thing(g,'가위',.22,()=>clickTool('scissors'));scissorsObj.userData.blades=[a,b];}}
 
 /* 라디오 (왼쪽). 누르면 배경음이 켜지고, 켜져 있는 동안 눈금판에 불이 들어온다 */
 let radioDial;
@@ -1219,7 +1219,7 @@ async function devSkip(target){const until=async f=>{for(let i=0;i<400&&!f();i++
   /* 도면 놓기 + 선 긋기 + 가위 */
   const R0=hideRect(hides[0]),R1=hideRect(hides[1]),spots=[[(R0.x0+R0.x1)/2,R0.z0+.95],[(R0.x0+R0.x1)/2,R0.z1-.75],[(R1.x0+R1.x1)/2,(R1.z0+R1.z1)/2]];
   rg.pats.forEach((pt,k)=>{pt.mesh.position.set(spots[k][0],hides[pt.hide].position.y+hides[pt.hide].depth+.012,spots[k][1]);pt.placed=true;});
-  rg.pats.forEach(pt=>{const c=pt.mesh.position,m=.25,P=pt.P,raw=[];for(let i=0;i<64;i++){const a=i/64*Math.PI*2;raw.push(new THREE.Vector2(c.x+Math.cos(a)*(P.w/2+m)*1.05,c.z+Math.sin(a)*(P.h/2+m)*1.05));}
+  rg.pats.forEach(pt=>{const c=pt.mesh.position,m=.25,P=pt.P,raw=[];for(let i=0;i<64;i++){const a=i/64*Math.PI*2,co=Math.cos(a),si=Math.sin(a),k=Math.pow(Math.abs(co)**6+Math.abs(si)**6,-1/6);raw.push(new THREE.Vector2(c.x+co*k*(P.w/2+m),c.z+si*k*(P.h/2+m)));}
     const R=hideRect(hides[pt.hide]);raw.forEach(v=>{v.x=Math.min(R.x1-.04,Math.max(R.x0+.04,v.x));v.y=Math.min(R.z1-.04,Math.max(R.z0+.04,v.y));});
     pt.traced=true;pt.fade=0;rg.loops.push({pts:raw,pt,cut:new Uint8Array(raw.length),count:0,idx:0,done:false});});
   rg.loops.forEach(L=>finishRough(L));await until(()=>phase==='needKnife');if(reach('knife'))return;
