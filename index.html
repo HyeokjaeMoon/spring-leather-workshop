@@ -863,10 +863,26 @@ function cutTick(dt){if(!job||!dragging)return;const m=mouseLocal();if(!m)return
     const next=[1,2,3].map(k=>(job.cur+k)%4).find(k=>!job.edges[k].done);
     if(next==null){finishJob();return;}setTimeout(()=>{if(job&&!job.edges[next].done){placeRuler(next);setKnifeGoal();}},250);
     guide(`좋아요! 남은 변 ${job.edges.filter(x=>!x.done).length}개, 쇠자가 다음 변으로 옮겨 가요`);}}
+/* 가죽의 뒷면: 천연 가죽은 보송보송한 섬유(스웨이드 같은 결), 인조 가죽은 하얀 니트 천. 안감 뒷면도 섬유결.
+   조각은 윗면·옆면·아랫면 재질을 따로 갖는다 (재질 배열 [윗면, 옆면, 아랫면]) */
+function splitCaps(geo){const g=geo.groups.find(x=>x.materialIndex===0);if(!g)return geo;const half=g.count/2;
+  geo.groups=geo.groups.filter(x=>x!==g);geo.addGroup(g.start,half,2);geo.addGroup(g.start+half,half,0);return geo;}
+function suedeTex(c){const t=tex(256,256,(g,w,h)=>{g.fillStyle='#'+c.getHexString();g.fillRect(0,0,w,h);
+  for(let i=0;i<30;i++){const x=rnd()*w,y=rnd()*h,r=20+rnd()*50,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,rnd()<.5?'rgba(0,0,0,.06)':'rgba(255,255,255,.07)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
+  for(let i=0;i<5200;i++){const x=rnd()*w,y=rnd()*h,a=rnd()*6.3,l=1.5+rnd()*4;g.strokeStyle=rnd()<.5?'rgba(255,245,230,.22)':'rgba(40,25,12,.18)';g.lineWidth=.8;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}},[1,1]);t.repeat.set(1.7,1.7);return t;}
+function knitTex(c){const t=tex(128,128,(g,w,h)=>{g.fillStyle='#'+c.getHexString();g.fillRect(0,0,w,h);g.strokeStyle='rgba(120,120,125,.35)';g.lineWidth=1.2;
+  for(let y=0;y<h;y+=6)for(let x=0;x<w;x+=6){g.beginPath();g.moveTo(x,y);g.lineTo(x+3,y+5);g.lineTo(x+6,y);g.stroke();}
+  for(let i=0;i<900;i++){g.fillStyle=rnd()<.5?'rgba(255,255,255,.25)':'rgba(0,0,0,.05)';g.fillRect(rnd()*w,rnd()*h,1,1);}},[1,1]);t.repeat.set(5,5);return t;}
+const backCache=new Map();
+function backMat(front){if(backCache.has(front))return backCache.get(front);const lin=front===liningMat,T=choice.leather&&choice.leather.type,faux=!lin&&T&&T.k==='faux';
+  const base=lin?new THREE.Color('#e4d6bd'):new THREE.Color(choice.leather?choice.leather.c:'#9a5a2e');
+  const c=faux?new THREE.Color('#eceae5'):base.clone().lerp(new THREE.Color('#c9a27a'),lin?.2:.5).multiplyScalar(lin?1:1.06);
+  const t=faux?knitTex(c):suedeTex(c),m=new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:faux?.004:.012,roughness:1});m.userData.back=c;backCache.set(front,m);return m;}
+function flipMats(mesh){const m=mesh.material;if(Array.isArray(m))mesh.material=[m[2],m[1],m[0]];}
 function finishJob(){const jb=job;job=null;cutEnd();
   /* 조각: 패턴 모양 그대로의 가죽 */
   const pg=new THREE.ExtrudeGeometry(jb.shape,{depth:jb.sh.depth,bevelEnabled:true,bevelThickness:.006,bevelSize:.008,bevelSegments:2,curveSegments:10});pg.rotateX(-Math.PI/2);
-  const piece=new THREE.Mesh(pg,jb.sh.material);piece.depth=jb.sh.depth;piece.castShadow=piece.receiveShadow=true;piece.position.copy(jb.sh.position);piece.rotation.copy(jb.sh.rotation);scene.add(piece);pieces.push(piece);
+  const piece=new THREE.Mesh(splitCaps(pg),[jb.sh.material,jb.sh.material,backMat(jb.sh.material)]);piece.depth=jb.sh.depth;piece.castShadow=piece.receiveShadow=true;piece.position.copy(jb.sh.position);piece.rotation.copy(jb.sh.rotation);scene.add(piece);pieces.push(piece);
   /* 자투리: 패턴 모양 구멍이 뚫린 남은 가죽. 들려서 책상 밖으로 치워진다 */
   const hs=jb.sh.hide.clone();hs.holes=[new THREE.Path(jb.shape.getSpacedPoints(120))];
   const sg=new THREE.ExtrudeGeometry(hs,{depth:jb.sh.depth,bevelEnabled:false,curveSegments:6});sg.rotateX(-Math.PI/2);
@@ -963,9 +979,9 @@ const GUIDE={needEdge:'반짝이는 엣지 도구를 집어 들어 보세요',ed
   needNeedle:'반짝이는 바늘과 실을 집어 보세요 (실 양 끝에 바늘이 하나씩 있어요)',sew:'반짝이는 구멍을 누른 채 위로 끌어올려 실을 당겨요',
   sewDone:'다 꿰맸어요! 세 장이 하나로 붙었어요. 다음은 전체 엣지 마감이에요 (곧 이어져요)'};
 function roundGuides(){const L=STACK[w4.round||0],nm=PIECE_NAMES[L],first=(w4.round||0)===0;
-  GUIDE.needGlue=first?'반짝이는 붓을 집어 본드를 발라 볼까요?':`다시 붓을 집어 ${nm} 자리에 본드를 발라요`;
-  GUIDE.glue=first?'뒤판의 점선 띠 안에 본드를 펴 발라 보세요':`${nm}이 붙을 자리(양옆과 아래 띠)에 본드를 발라 보세요`;
-  GUIDE.place=first?'안감을 끌어 뒤판 위에 겹쳐 보세요':`${nm}을 끌어 아래쪽에 맞춰 겹쳐 보세요`;GUIDE.press=`${nm} 위를 문질러 꾹꾹 눌러 붙여 보세요`;}
+  GUIDE.needGlue=first?'반짝이는 붓을 집어 본드를 발라 볼까요?':`다시 붓을 집어 ${nm} 뒷면에 본드를 발라요`;
+  GUIDE.glue=first?'안감을 뒤집었어요. 뒷면 점선 띠 안에 본드를 펴 발라 보세요':`${nm}을 뒤집었어요. 뒷면 점선 띠(양옆과 아래)에 본드를 발라 보세요`;
+  GUIDE.place=first?'안감을 끌어 다시 뒤집으며 뒤판 위에 겹쳐 보세요':`${nm}을 끌어 다시 뒤집으며 아래쪽에 맞춰 겹쳐 보세요`;GUIDE.press=`${nm} 위를 문질러 꾹꾹 눌러 붙여 보세요`;}
 function setPhase(p){phase=p;if(['needGlue','glue','place','press'].includes(p))roundGuides();if(GUIDE[p])guide(GUIDE[p]);
   stage.classList.toggle('work',W4.has(p)&&!p.startsWith('place'));stage.classList.toggle('grab',p.startsWith('place'));}
 
@@ -999,7 +1015,7 @@ function edgeGoal(E,i,m){const p=E.pts[i];let gx=p.x,gz=p.y;if(m){let dx=m.x-p.x
 
 /* ② 본드 칠할 띠: 둥근 사각형 안쪽 테두리 (U자는 위쪽을 비운다) */
 function sdRect(x,z,cx,cz,w,h,r){const qx=Math.abs(x-cx)-(w/2-r),qz=Math.abs(z-cz)-(h/2-r);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r;}
-function glueBand_(layer){const kind=layer===2?1:2,P=kind===1?PATTERNS[0]:PATTERNS[layer],cz=kind===1?0:pz(layer),pts=[];
+function glueBand_(layer){const kind=layer===2?1:2,P=PATTERNS[layer],cz=0,pts=[];   /* 붙일 조각 자기 뒷면 기준 */
   for(let x=-P.w/2;x<=P.w/2;x+=.045)for(let z=cz-P.h/2;z<=cz+P.h/2;z+=.045){const d=sdRect(x,z,0,cz,P.w,P.h,P.r);
     if(d<-.03&&d>-.25&&(kind===1||z>cz-P.h/2+.22))pts.push(new THREE.Vector2(x,z));}
   return {kind,P,cz,pts,done:new Uint8Array(pts.length),count:0};}
@@ -1019,14 +1035,14 @@ function paintLayer(){const o=w4.ov;if(!w4.paint||w4.paint.width!==o.cv.width){w
   w4.bristle=Array.from({length:BRISTLES},(_,j)=>({off:(-1+2*j/(BRISTLES-1))*(.85+.15*Math.random()),a:.45+.55*Math.random(),w:1.6+Math.random()*1.8}));}return w4.paint;}
 function paintGlue(a,b){const B=w4.glue,o=w4.ov,len=a.distanceTo(b);if(len<1e-4)return;
   if(w4.load<=.02){if(!w4.dryWarned){w4.dryWarned=true;guide('붓이 말랐어요. 본드 통에 붓을 넣어 다시 묻혀요');}return;}
-  const pc=paintLayer(),g=pc.getContext('2d'),steps=Math.max(1,Math.ceil(len/.02)),dx=(b.x-a.x)/len,dz=(b.y-a.y)/len,nx=-dz,nz=dx;
+  const pc=paintLayer(),g=pc.getContext('2d'),steps=Math.max(1,Math.ceil(len/.02)),dx=(b.x-a.x)/len,dz=(b.y-a.y)/len,nx=-dz,nz=dx,gDark=glueDark();
   g.save();bandClip(g);g.clip('evenodd');g.lineCap='round';
   let px=a.x,pz=a.y,hit=0;
   for(let k=1;k<=steps;k++){const x=a.x+(b.x-a.x)*k/steps,z=a.y+(b.y-a.y)*k/steps,L=w4.load;
     const [c0x,c0y]=o.toC(px,pz),[c1x,c1y]=o.toC(x,z);
-    g.strokeStyle=`rgba(236,204,128,${.10*L})`;g.lineWidth=BRUSH_R*2*o.s;g.beginPath();g.moveTo(c0x,c0y);g.lineTo(c1x,c1y);g.stroke();
+    g.strokeStyle=`rgba(${gDark},${.13*L})`;g.lineWidth=BRUSH_R*2*o.s;g.beginPath();g.moveTo(c0x,c0y);g.lineTo(c1x,c1y);g.stroke();
     w4.bristle.forEach(br=>{if(Math.random()>L*1.4+.05)return;const ox=nx*br.off*BRUSH_R,oz=nz*br.off*BRUSH_R,[q0x,q0y]=o.toC(px+ox,pz+oz),[q1x,q1y]=o.toC(x+ox,z+oz);
-      g.strokeStyle=`rgba(226,184,96,${Math.min(.9,br.a*L*.7)})`;g.lineWidth=br.w;g.beginPath();g.moveTo(q0x,q0y);g.lineTo(q1x,q1y);g.stroke();});
+      g.strokeStyle=L>.6&&br.a>.7?`rgba(255,253,248,${Math.min(.5,br.a*(L-.5)*.9)})`:`rgba(${gDark},${Math.min(.5,br.a*L*.35)})`;g.lineWidth=br.w;g.beginPath();g.moveTo(q0x,q0y);g.lineTo(q1x,q1y);g.stroke();});
     B.pts.forEach((p,i)=>{if(B.done[i])return;if((p.x-x)**2+(p.y-z)**2<BRUSH_R*BRUSH_R){B.wet[i]+=L*.22;if(B.wet[i]>=.5){B.done[i]=1;B.count++;hit++;}}});
     w4.load=Math.max(0,w4.load-GLUE_USE*(len/steps));px=x;pz=z;}
   g.restore();brushWet();drawGlue();}
@@ -1034,15 +1050,18 @@ function drawGlue(){const B=w4.glue,o=w4.ov,g=o.g;drawBandHint();if(w4.paint)g.d
   if(B.count>=B.pts.length*.8){g.fillStyle='rgba(255,255,255,.95)';g.beginPath();B.pts.forEach((p,i)=>{if(B.done[i])return;const [cx,cy]=o.toC(p.x,p.y);g.moveTo(cx+5,cy);g.arc(cx,cy,5,0,7);});g.fill();
     if(!B.hinted){B.hinted=true;guide('거의 다 됐어요. 하얀 점이 남은 곳을 마저 발라 주세요');}}
   o.tx.needsUpdate=true;}
-function fillGlue(){const B=w4.glue;B.done.fill(1);B.count=B.pts.length;const pc=paintLayer(),g=pc.getContext('2d');g.save();bandClip(g);g.clip('evenodd');g.fillStyle='rgba(236,204,128,.28)';g.fillRect(0,0,pc.width,pc.height);g.restore();drawGlue();}
+/* 본드 자체는 하얗지만, 얇게 펴 바르면 가죽이 젖은 듯 진해진다: 뒷면 색을 어둡게 한 색으로 칠한다 */
+function glueDark(){const pc=gluePc(),m=pc&&Array.isArray(pc.material)?pc.material.find(x=>x.userData.back):null,c=(m&&m.userData.back?m.userData.back.clone():new THREE.Color('#8a6a4a')).multiplyScalar(.55);return `${c.r*255|0},${c.g*255|0},${c.b*255|0}`;}
+function fillGlue(){const B=w4.glue;B.done.fill(1);B.count=B.pts.length;const pc=paintLayer(),g=pc.getContext('2d');g.save();bandClip(g);g.clip('evenodd');g.fillStyle=`rgba(${glueDark()},.22)`;g.fillRect(0,0,pc.width,pc.height);g.restore();drawGlue();}
 /* 본드 통: 붓을 집으면 뚜껑이 열려 옆에 놓이고, 다 바르면 다시 닫힌다. 통을 누르고 있으면 붓이 들어가 본드가 묻는다 */
 const LID_SHUT={p:new THREE.Vector3(0,.48,0),r:0},LID_OPEN={p:new THREE.Vector3(.42,.06,.32),r:.35};
 /* 본드를 바르는 면의 실제 높이(겹친 층 위). 마우스를 이 높이에 맞춰야 붓이 커서 바로 아래에 닿는다 */
-function glueY(){const out=P_OUT();out.updateMatrixWorld(true);return out.localToWorld(new THREE.Vector3(0,w4.ov?w4.ov.m.position.y:stackY(w4.round),0)).y;}
+const gluePc=()=>pieces[STACK[w4.round]];
+function glueY(){const pc=gluePc();pc.updateMatrixWorld(true);return pc.localToWorld(new THREE.Vector3(0,-.009,0)).y;}
 function potMouth(){glueObj.updateMatrixWorld(true);return glueObj.localToWorld(new THREE.Vector3(0,.44,0));}
 function overPot(){ray.setFromCamera(ndc,camera);if(ray.intersectObject(glueObj,true).length)return true;const m=new THREE.Vector3();
   if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.44),m))return false;const c=potMouth();return Math.hypot(m.x-c.x,m.z-c.z)<.5;}
-function brushWet(){const b=brushObj.getObjectByName('bristle');if(b)b.material.color.set('#e0c08f').lerp(new THREE.Color('#b8862c'),w4.load);}
+function brushWet(){const b=brushObj.getObjectByName('bristle');if(b)b.material.color.set('#e0c08f').lerp(new THREE.Color('#fbf8f1'),w4.load);}   /* 본드가 묻으면 붓끝이 하얗게 */
 
 /* 자리 맞춤 목표: 안감은 바깥판과 같은 자리, 포켓은 아래 가장자리에 맞춘다 */
 /* 층 사이 본드 틈: 붙인 직후엔 .012, 롤러로 꾹 누르면 .003으로 얇아진다 */
@@ -1058,11 +1077,23 @@ function beginPhase(p){setPhase(p);const out=P_OUT();
   if(p==='edge'){w4.ei=0;w4.edgeOf={};edgeFor(0);}
   if(p==='slick'){w4.ei=0;slickFor(0);}
   if(p==='glue'){const k=STACK[w4.round];w4.glue=glueBand(k);w4.load=0;w4.paint=null;w4.dryWarned=false;w4.lidOpen=true;sfx.lid();setTimeout(()=>{if(phase===p)guide('뚜껑을 열었어요. 본드 통을 눌러 붓에 본드를 묻혀요');},50);
-    const y=stackY(w4.round)-BGAP()+.003;w4.ov=overlay(out,2.6,1.8,y,true);drawBandHint();
-    w4.tool.goal.copy(out.localToWorld(new THREE.Vector3(0,y,0)));}}
+    /* 붙일 조각을 뒤집어 뒷면이 위로 오게 한 뒤, 그 뒷면에 본드를 바른다 */
+    const pc=pieces[k];flipPiece(pc);w4.ov=overlay(pc,2.6,1.8,-.009,true);w4.ov.m.rotation.z=Math.PI;const tc=w4.ov.toC;w4.ov.toC=(x,z)=>tc(-x,z);drawBandHint();
+    w4.tool.goal.copy(pc.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.3,0)));}}
+/* 조각 뒤집기: x축으로 반 바퀴 돌며 살짝 들렸다 내려앉는다. 다 돌면 뒷면이 위 */
+function flipPiece(pc){pc.updateMatrixWorld(true);const q0=pc.quaternion.clone(),q1=q0.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI));
+  w4.flip={pc,t:0,q0,q1,y0:pc.position.y,y1:pc.position.y+pc.depth+.006};sfx.page();}
+function flipFrame(dt){const F=w4.flip;if(!F)return;F.t=Math.min(1,F.t+dt/(reduce?.01:.55));const e=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+  if(phase!=='glue'){w4.flip=null;return;}const k=F.t>=1?1:e;F.pc.quaternion.slerpQuaternions(F.q0,F.q1,k);F.pc.position.y=F.y0+(F.y1-F.y0)*k+(F.t<1?Math.sin(e*Math.PI)*.5:0);if(F.t>=1){w4.flip=null;sfx.thud();}}
+/* 뒤판 뒤집기: 뒤판은 위아래가 같은 모양이라, 반 바퀴 도는 모습을 보여 준 뒤 윗면·아랫면 재질만 바꾼다 (속면이 위로) */
+function flipOut(){const out=P_OUT();out.updateMatrixWorld(true);const c=new THREE.Mesh(out.geometry,out.material);out.matrixWorld.decompose(c.position,c.quaternion,c.scale);c.castShadow=true;scene.add(c);out.visible=false;
+  w4.oflip={c,t:0,q0:c.quaternion.clone(),p0:c.position.clone(),d:out.depth};sfx.page();}
+function oflipFrame(dt){const F=w4.oflip;if(!F)return;F.t=Math.min(1,F.t+dt/(reduce?.01:.6));const e=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+  F.c.quaternion.copy(F.q0).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI*e));F.c.position.copy(F.p0);F.c.position.y+=F.d*e+Math.sin(e*Math.PI)*.5;
+  if(F.t>=1){scene.remove(F.c);const out=P_OUT();out.visible=true;flipMats(out);w4.oflip=null;sfx.thud();}}
 function finishPhase(){const p=phase;
   if(p==='edge'){toast(`${PIECE_NAMES[w4.pk]} 입구를 깎았어요`);if(w4.ei<POCKETS.length-1){w4.ei++;edgeFor(w4.ei);return;}dropTool(w4.tool);w4.tool=null;w4.ov=null;phase='edgeWait';setTimeout(()=>setPhase('needSlick'),900);}
-  if(p==='slick'){toast(`${PIECE_NAMES[w4.pk]} 입구가 반들반들해졌어요`);if(w4.ei<POCKETS.length-1){w4.ei++;slickFor(w4.ei);return;}dropTool(w4.tool);w4.tool=null;w4.ov=null;w4.round=0;phase='slickWait';setTimeout(()=>setPhase('needGlue'),900);}
+  if(p==='slick'){toast(`${PIECE_NAMES[w4.pk]} 입구가 반들반들해졌어요`);if(w4.ei<POCKETS.length-1){w4.ei++;slickFor(w4.ei);return;}dropTool(w4.tool);w4.tool=null;w4.ov=null;w4.round=0;phase='slickWait';setTimeout(()=>{flipOut();toast('뒤판을 뒤집어 속면이 위로 오게 했어요');setTimeout(()=>setPhase('needGlue'),700);},700);}
   if(p==='glue'){fillGlue();w4.lidOpen=false;setTimeout(()=>sfx.lid(),500);toast('본드를 다 발랐어요');dropTool(w4.tool);w4.tool=null;w4.wet=w4.ov;w4.ov=null;setPhase('place');}
   if(p==='press'){const pc=pieces[STACK[w4.round]],T=stackTarget(w4.round);
     P_OUT().attach(pc);pc.position.copy(T.local);pc.quaternion.identity();if(w4.wet){w4.wet.dispose();w4.wet=null;}
@@ -1092,7 +1123,7 @@ function squeezeFrame(dt){const S=w4.squeeze;if(!S)return;S.t=Math.min(1,S.t+dt/
   STACK.forEach((k,j)=>{pieces[k].position.y=S.from[j]+(S.to[j]-S.from[j])*e;});if(S.t>=1)w4.squeeze=null;}
 function work4Down(){if(phase==='round'){roundClick();return;}if(PERIM7.has(phase)){w4.down=true;stage.classList.add('drag');w7.prev=perimMouse();return;}if(phase==='punch'){strike();return;}if(phase==='sew'){sewDown();return;}if(phase==='trim'){trimNow();return;}if(phase==='melt'){w4.down=true;sfx.flick();return;}w4.down=true;stage.classList.add('drag');const out=P_OUT();
   if(phase==='edge'||phase==='slick'){const m=mouseOn(P_POCKET(),topY(P_POCKET()));if(m){w4.prev=m;if(phase==='edge')w4.edge.idx=nearestOpen(w4.edge,m,0,9999);}}
-  if(phase==='glue'){w4.dip=overPot();if(w4.dip)sfx.dip();const m=mouseOn(out,glueY());w4.prev=m;}
+  if(phase==='glue'){w4.dip=overPot();if(w4.dip)sfx.dip();const m=mouseOn(gluePc(),glueY());w4.prev=m;}
   if(phase==='place'){const pc=pieces[STACK[w4.round]];ray.setFromCamera(ndc,camera);
     if(ray.intersectObject(pc,false).length){const mw=mouseW.clone();ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.4),mw);w4.drag={pc,off:pc.position.clone().sub(mw)};w4.drag.off.y=0;sfx.pick();}
     else{w4.down=false;stage.classList.remove('drag');toast(`${PIECE_NAMES[STACK[w4.round]]}을 눌러 끌어 보세요`);}}
@@ -1102,7 +1133,7 @@ function work4Up(){w4.down=false;w4.dip=false;stage.classList.remove('drag');fri
   if(w4.drag){const pc=w4.drag.pc,T=stackTarget(w4.round);w4.drag=null;
     const d=Math.hypot(pc.position.x-T.p.x,pc.position.z-T.p.z);
     if(d<1.5){const off=new THREE.Vector3(pc.position.x-T.p.x,0,pc.position.z-T.p.z);if(off.length()>.28)off.setLength(.28);
-      pc.position.set(T.p.x+off.x,T.p.y+.004,T.p.z+off.z);w4.press=0;sfx.thud();setPhase('press');}
+      pc.position.set(T.p.x+off.x,T.p.y+.004,T.p.z+off.z);pc.quaternion.copy(T.q);w4.press=0;sfx.thud();setPhase('press');}
     else{pc.position.y=MAT.top+.001;sfx.thud();toast('조금 더 가까이 겹쳐 볼까요?');}}}
 function work4Move(dt){const out=P_OUT();if(PERIM7.has(phase))return perimMove(dt);
   if(phase==='edge'){const E=w4.edge,m=mouseOn(P_POCKET(),topY(P_POCKET()));if(!m)return 0;const prev=E.idx,next=nearestOpen(E,m,prev,18);let moved=0;
@@ -1114,8 +1145,8 @@ function work4Move(dt){const out=P_OUT();if(PERIM7.has(phase))return perimMove(d
   if(phase==='glue'){
     if(w4.dip){w4.tool.goal.copy(potMouth()).add(new THREE.Vector3(0,-.12,0));const before=w4.load;w4.load=Math.min(1,w4.load+dt*1.4);brushWet();
       if(before<1&&w4.load>=1){w4.dryWarned=false;guide(GUIDE[phase]);toast('본드를 듬뿍 묻혔어요');}w4.prev=null;return 0;}
-    const y=w4.ov.m.position.y,m=mouseOn(out,glueY());if(!m)return 0;
-    w4.tool.goal.copy(out.localToWorld(new THREE.Vector3(m.x,y-.003,m.y)));if(!w4.prev){w4.prev=m;return 0;}const d=m.distanceTo(w4.prev);paintGlue(w4.prev,m);w4.prev=m;
+    const pc=gluePc(),m=mouseOn(pc,glueY());if(!m)return 0;
+    w4.tool.goal.copy(pc.localToWorld(new THREE.Vector3(m.x,-.012,m.y)));if(!w4.prev){w4.prev=m;return 0;}const d=m.distanceTo(w4.prev);paintGlue(w4.prev,m);w4.prev=m;
     if(w4.glue.count>=w4.glue.pts.length-Math.max(2,Math.floor(w4.glue.pts.length*.01)))finishPhase();return d;}
   if(w4.drag){const mw=new THREE.Vector3();ray.setFromCamera(ndc,camera);if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.4),mw))return 0;
     const pc=w4.drag.pc,T=stackTarget(w4.round),goal=mw.add(w4.drag.off);goal.y=.35;pc.position.lerp(goal,reduce?1:Math.min(1,dt*18));
@@ -1144,7 +1175,7 @@ function fric(key,level){const a=actx();if(!a)return;
   if(!key||!FRIC[key])return;if(!fricNodes[key]){const [f,q]=FRIC[key],n=a.sampleRate*2,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.7+(Math.random()*2-1)*.3;d[i]=l*1.8;}
     const s2=a.createBufferSource();s2.buffer=b;s2.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=a.createGain();g.gain.value=0;s2.connect(bp);bp.connect(g);g.connect(sfxG);s2.start();fricNodes[key]=g;}
   fricNodes[key].gain.setTargetAtTime((level||0)*FRIC[key][2],a.currentTime,.05);}
-function work4Frame(dt,t){squeezeFrame(dt);if(glueLid){const L=w4.lidOpen?LID_OPEN:LID_SHUT,k=reduce?1:Math.min(1,dt*6);glueLid.position.lerp(L.p,k);glueLid.rotation.z+=(L.r-glueLid.rotation.z)*k;}
+function work4Frame(dt,t){squeezeFrame(dt);flipFrame(dt);oflipFrame(dt);if(glueLid){const L=w4.lidOpen?LID_OPEN:LID_SHUT,k=reduce?1:Math.min(1,dt*6);glueLid.position.lerp(L.p,k);glueLid.rotation.z+=(L.r-glueLid.rotation.z)*k;}
   const blink=reduce?.5:Math.pow(.5+.5*Math.sin(t*5.2),2);
   for(const k in tools)toolFrame(tools[k],dt,t,blink);
   if(w4.down&&W4.has(phase)){const mv=work4Move(dt);w4.speed+=(mv/Math.max(dt,.001)-w4.speed)*Math.min(1,dt*10);fric(phase,Math.min(1,w4.speed/1.2));}
@@ -1249,7 +1280,7 @@ function startStage6(){if(phase!=='punchDone')return;const out=P_OUT(),i=things.
 /* 실땀: 그림이 아니라 진짜 실 알갱이. 구멍과 구멍 사이에 살짝 눌린 통통한 실이 비스듬히 눕고, 꼬임 무늬가 있다.
    앞면과 뒷면 모두. 꿰맨 땀 수만큼만 보인다 */
 const THREAD_R=.0075;
-const twistTex=(()=>{const t=tex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let k=-8;k<16;k++){const gr=g.createLinearGradient(k*8,0,k*8+8,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(0,0,0,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.transform(1,0,-.9,1,0,0);g.fillStyle=gr;g.fillRect(k*8,0,8,h*2);g.restore();}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,1);return t;})();
+const twistTex=(()=>{const t=tex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let k=-8;k<16;k++){const gr=g.createLinearGradient(k*8,0,k*8+8,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(0,0,0,.14)');gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.transform(1,0,-.9,1,0,0);g.fillStyle=gr;g.fillRect(k*8,0,8,h*2);g.restore();}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,1);return t;})();
 function buildStitches(){const out=P_OUT();if(w6.st)w6.st.forEach(m=>{if(m.parent)m.parent.remove(m);m.geometry.dispose();m.material.dispose();});
   const geo=new THREE.SphereGeometry(1,14,8);geo.rotateZ(Math.PI/2);   /* 극이 x축: 길이 방향으로 늘린다 */
   const n=w6.holes.length,mk=()=>{const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:threadCol(),map:twistTex,bumpMap:twistTex,bumpScale:.0015,roughness:.55}),n);m.count=0;m.receiveShadow=true;m.frustumCulled=false;out.add(m);return m;};
@@ -1258,7 +1289,7 @@ function buildStitches(){const out=P_OUT();if(w6.st)w6.st.forEach(m=>{if(m.paren
     [[top,1],[bot,-1]].forEach(([m,sg])=>{const y0=sg>0?topAt(h0.x,h0.y)+THREAD_R*.45:-.006-THREAD_R*.45,y1=sg>0?topAt(h1.x,h1.y)+THREAD_R*.45:-.006-THREAD_R*.45;
       const a=new THREE.Vector3(h0.x,y0,h0.y),b=new THREE.Vector3(h1.x,y1,h1.y),d=b.clone().sub(a),len=d.length();
       /* 새들 스티치는 땀이 비스듬히 눕는다: 진행 방향에서 살짝 돌린다 (뒷면은 반대로) */
-      d.normalize().applyAxisAngle(Yv,sg*.32);P.copy(a).lerp(b,.5);Q.setFromUnitVectors(X,d);S.set(len*.52,THREAD_R*.8,THREAD_R);
+      d.normalize().applyAxisAngle(Yv,sg*.42);P.copy(a).lerp(b,.5);Q.setFromUnitVectors(X,d);S.set(len*.43,THREAD_R*.85,THREAD_R*1.05);   /* 땀마다 따로: 구멍 자리에 작은 틈, 비스듬히 기운 쌀알 모양 */
       M.compose(P,Q,S);m.setMatrixAt(i,M);});}
   top.instanceMatrix.needsUpdate=bot.instanceMatrix.needsUpdate=true;w6.st=[top,bot];}
 function showStitches(){if(!w6.st)return;w6.st.forEach(m=>{m.count=Math.min(w6.sewn,w6.holes.length);m.material.color.set(threadCol());});}
@@ -1603,7 +1634,7 @@ function pieceCenter(o){const b=new THREE.Box3().setFromObject(o);return b.getCe
 function camFocus(){
   if(phase==='cut'&&job)return {c:job.sh.getWorldPosition(new THREE.Vector3()),r:1.7};
   if(['edge','slick'].includes(phase)&&P_POCKET())return {c:P_POCKET().getWorldPosition(new THREE.Vector3()),r:1.5};
-  if(phase==='glue'&&P_OUT()){const c=P_OUT().getWorldPosition(new THREE.Vector3());return {c:c.clone().lerp(glueObj.position,.32),r:2.3};}
+  if(phase==='glue'&&P_OUT()){const c=gluePc().getWorldPosition(new THREE.Vector3());return {c:c.clone().lerp(glueObj.position,.32),r:2.1};}
   if(phase==='chooseLeather'||phase==='chooseThread')return {pos:new THREE.Vector3(.55,4.1,4.6),look:new THREE.Vector3(.55,3.4,-5.3)};
   if(['sew','trim','melt'].includes(phase)&&P_OUT()&&w6.holes.length)return sewCam();
   if(['roll','press','punch','round','edge7','crease7','slick7','coat7','sand7','coatDry'].includes(phase)&&P_OUT())return {c:pieceCenter(P_OUT()),r:1.8};
@@ -1611,7 +1642,7 @@ function camFocus(){
   return null;}
 function camFrame(dt){
   /* 본드 통: 본드를 칠하는 동안 가죽 오른쪽 옆으로 */
-  const wantPot=(phase==='glue')&&P_OUT()?P_OUT().getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(.35,0,-1.35)):glueHome;
+  const wantPot=(phase==='glue')&&P_OUT()?gluePc().getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(.35,0,-1.25)):glueHome;
   wantPot.y=glueObj.userData.y0;const kp=reduce?1:Math.min(1,dt*3);glueObj.position.x+=(wantPot.x-glueObj.position.x)*kp;glueObj.position.z+=(wantPot.z-glueObj.position.z)*kp;
   if(insp)return;
   const F=camFocus();
@@ -1678,7 +1709,7 @@ function rebuildRounded(){const f=w7.round,R0=.15;
     else{rBR=f[2]?R0:0;rBL=f[3]?R0:0;}
     const sh=new THREE.Shape();sh.moveTo(x0+rBL,y0);sh.lineTo(x1-rBR,y0);if(rBR)sh.quadraticCurveTo(x1,y0,x1,y0+rBR);sh.lineTo(x1,y1-rTR);if(rTR)sh.quadraticCurveTo(x1,y1,x1-rTR,y1);
     sh.lineTo(x0+rTL,y1);if(rTL)sh.quadraticCurveTo(x0,y1,x0,y1-rTL);sh.lineTo(x0,y0+rBL);if(rBL)sh.quadraticCurveTo(x0,y0,x0+rBL,y0);
-    const g=new THREE.ExtrudeGeometry(sh,{depth:pc.depth,bevelEnabled:true,bevelThickness:.006,bevelSize:.008,bevelSegments:2,curveSegments:10});g.rotateX(-Math.PI/2);pc.geometry.dispose();pc.geometry=g;});}
+    const g=new THREE.ExtrudeGeometry(sh,{depth:pc.depth,bevelEnabled:true,bevelThickness:.006,bevelSize:.008,bevelSegments:2,curveSegments:10});g.rotateX(-Math.PI/2);pc.geometry.dispose();pc.geometry=splitCaps(g);});}
 function finishRound(){w7.markers.forEach(m=>{if(m.parent)m.parent.remove(m);});w7.markers=[];held=false;returning=true;toast('네 모서리가 둥글어졌어요');
   buildPerim();setTimeout(()=>setPhase('needEdge7'),700);}
 /* 테두리 길(뒤판 바깥선)과 장식선 길(안쪽 .055) */
