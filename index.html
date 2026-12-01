@@ -894,7 +894,7 @@ function drawBandHint(){const o=w4.ov,g=o.g;g.clearRect(0,0,o.cv.width,o.cv.heig
 /* 바른 자리는 칸마다 기억했다가 그대로 다시 그린다. 80%를 넘으면 아직 안 바른 곳에 하얀 점이 보인다 */
 /* 붓질: 붓털 가닥마다 결이 남고, 붓에 묻은 본드(load)가 줄수록 자국이 옅어지고 듬성듬성해진다.
    칸마다 본드가 얼마나 쌓였는지(wet) 기억해서, 옅은 붓질은 여러 번 지나가야 다 바른 것으로 친다 */
-const BRUSH_R=.07,BRISTLES=13,GLUE_USE=.25;
+const BRUSH_R=.07,BRISTLES=13,GLUE_USE=.25/6;   /* 붓이 마르는 빠르기: 숫자를 키우면 빨리 마르고, 줄이면 오래간다 */
 function paintLayer(){const o=w4.ov;if(!w4.paint||w4.paint.width!==o.cv.width){w4.paint=document.createElement('canvas');w4.paint.width=o.cv.width;w4.paint.height=o.cv.height;
   w4.bristle=Array.from({length:BRISTLES},(_,j)=>({off:(-1+2*j/(BRISTLES-1))*(.85+.15*Math.random()),a:.45+.55*Math.random(),w:1.6+Math.random()*1.8}));}return w4.paint;}
 function paintGlue(a,b){const B=w4.glue,o=w4.ov,len=a.distanceTo(b);if(len<1e-4)return;
