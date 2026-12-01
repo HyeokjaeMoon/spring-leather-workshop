@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>
 /* 글씨체: 산돌 미생 (게임에 쓰는 글자만 담은 작은 파일, 라이선스는 fonts/글꼴-라이선스.md) */
-@font-face{font-family:"SDMiSaeng";src:url("fonts/sd-misaeng-subset.woff2?v=4fcae7bc") format("woff2");font-display:swap;size-adjust:118%}
+@font-face{font-family:"SDMiSaeng";src:url("fonts/sd-misaeng-subset.woff2?v=3a33cc22") format("woff2");font-display:swap;size-adjust:118%}
 /* 1단계: 햇살 책상 로비와 수첩
    2단계: 연필 설정 메모, 라디오 배경음, 설명서 종이, 물건 밑 바닥 그림자
    메뉴는 따로 없다. 책상 위 물건이 곧 메뉴다. */
@@ -274,6 +274,15 @@ body.calm *{transition:none!important}body.calm .spread,body.calm .memo,body.cal
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SAOShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/DepthLimitedBlurShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/UnpackDepthRGBAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SAOPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -451,12 +460,13 @@ if(!renderer){$('fail').hidden=false;}else{main();}
 
 function main(){
 let sd=11;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+let FX=null;   /* 사실적인 화면 처리 (아래에서 만든다) */
 let PR_MAX=Math.min(window.devicePixelRatio||1,1.5),PR=PR_MAX;renderer.setPixelRatio(PR);   /* 화면 선명도: 느리면 아래에서 자동으로 낮춘다 */
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.0;
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;   /* 부드러운 그림자 */
 const aniso=renderer.capabilities.getMaxAnisotropy();
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#5c4636');
@@ -494,7 +504,7 @@ const wood=std({color:'#b98a5e',roughness:.5}),darkWood=std({color:'#7a5236',rou
 /* 공방 벽: 책상 너머로 보이는 따뜻한 회벽과 나무 징두리, 선반 */
 {const wallT=tex(512,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#e9dfcf');gr.addColorStop(1,'#d8c9b2');g.fillStyle=gr;g.fillRect(0,0,w,h);
    for(let i=0;i<5000;i++){g.fillStyle=rnd()<.5?'rgba(120,95,70,.05)':'rgba(255,255,255,.06)';g.fillRect(rnd()*w,rnd()*h,2,2);}});
- const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,14),std({map:wallT,roughness:.95}));wall.position.set(0,5.5,-5.6);scene.add(wall);
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,14),std({map:wallT,roughness:.95}));wall.position.set(0,5.5,-5.6);wall.name='wall';scene.add(wall);
  const panelT=tex(512,128,(g,w,h)=>{g.fillStyle='#a8825c';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){g.fillStyle='rgba(60,35,20,.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(255,230,200,.08)';g.fillRect(x+2,0,2,h);}},[6,1]);
  const panel=new THREE.Mesh(new THREE.PlaneGeometry(40,1.6),std({map:panelT,roughness:.75}));panel.position.set(0,.6,-5.58);scene.add(panel);}
 /* 책상과 매트 */
@@ -737,7 +747,7 @@ leaves.position.set(-11,9,0);scene.add(leaves);
 
 /* 빛: 햇살 세기 40%, 아주 희미한 그림자, 실제 시간을 따라가는 해 */
 const hemi=new THREE.HemisphereLight(WEATHER.rain?'#d6dfea':'#e6eefa','#b8916a',.5*WEATHER.hemi);scene.add(hemi);
-const sun=new THREE.DirectionalLight('#fff2dc',1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight('#fff2dc',1);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);
 const sc=sun.shadow.camera;sc.left=-16;sc.right=16;sc.top=16;sc.bottom=-16;sc.near=.5;sc.far=70;
 sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;sun.shadow.radius=12;scene.add(sun);scene.add(sun.target);
 const dir=new THREE.Vector3(),sunCol=new THREE.Color(),gold=new THREE.Color('#ffcc8f'),noon=new THREE.Color('#fff3e0');
@@ -784,8 +794,9 @@ function photoMaps(key,c){const id=key+'|'+c;if(photoCache.has(id))return photoC
   g.putImageData(d,0,0);bg.putImageData(bd,0,0);
   const mk=(cvs,srgb)=>{const t=new THREE.CanvasTexture(cvs);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.5,.5);t.anisotropy=aniso;if(srgb)t.encoding=THREE.sRGBEncoding;return t;};
   const r={map:mk(cv2,true),bump:mk(bc,false)};photoCache.set(id,r);return r;}
-const leatherMat=(c,T)=>{T=T||LEATHER_TYPES[2];const P=photoMaps('leather-'+T.k,c);
-  if(P)return new THREE.MeshPhysicalMaterial({map:P.map,bumpMap:P.bump,bumpScale:T.bump*1.4,roughness:T.rough,clearcoat:T.coat,clearcoatRoughness:.5});
+const leatherMat=(c,T)=>{T=T||LEATHER_TYPES[2];const P=photoMaps('leather-'+T.k,c),Q=typeof LEATHER_PBR!=='undefined'&&LEATHER_PBR[T.k];
+  if(P){const m=new THREE.MeshPhysicalMaterial({map:P.map,bumpMap:P.bump,bumpScale:T.bump*1.4,roughness:T.rough,clearcoat:T.coat,clearcoatRoughness:.5});
+    if(Q&&Q.normal){m.normalMap=Q.normal;m.bumpMap=null;}if(Q&&Q.rough){m.roughnessMap=Q.rough;}return m;}
   const bm=sheetBump.clone();bm.needsUpdate=true;bm.repeat.set(.3*T.grain,.3*T.grain);
   return new THREE.MeshPhysicalMaterial({map:sheetTex(c),bumpMap:bm,bumpScale:T.bump,roughness:T.rough,clearcoat:T.coat,clearcoatRoughness:.5});};
 const liningMat=new THREE.MeshStandardMaterial({map:sheetTex(LINING),bumpMap:sheetBump,bumpScale:.02,roughness:.95});
@@ -809,7 +820,7 @@ function placeOnMat(lc,tc){
 }
 
 /* 화면 맞춤 */
-function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;const dist=camBase.distanceTo(look),v=2*Math.atan(7.6/(dist*camera.aspect))*180/Math.PI;camera.fov=Math.min(70,Math.max(31,v));camera.updateProjectionMatrix();}
+function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(typeof FX!=='undefined'&&FX)FX.setSize(w,h);camera.aspect=w/h;const dist=camBase.distanceTo(look),v=2*Math.atan(7.6/(dist*camera.aspect))*180/Math.PI;camera.fov=Math.min(70,Math.max(31,v));camera.updateProjectionMatrix();}
 new ResizeObserver(fit).observe(stage);fit();
 
 /* ───── 3단계: 패턴대로 끌어서 재단하기 ─────
@@ -2321,7 +2332,7 @@ const clock=new THREE.Clock();
 const PERF={n:0,pick:0,upd:0,render:0,frame:0,last:0,slow:0,start:performance.now()};
 /* 자동 화질: 처음 3초 뒤부터, 한 장면이 24ms(약 40fps)보다 오래 걸리는 상태가 2초 이어지면 선명도를 한 단계 낮춘다. 바닥이면 그림자를 가볍게 */
 function quality(now){if(now-PERF.start<3000||document.hidden)return;if(PERF.frame>24){if(!PERF.slow)PERF.slow=now;else if(now-PERF.slow>2000){PERF.slow=0;
-    if(PR>1.01){PR=Math.max(1,PR-.25);renderer.setPixelRatio(PR);fit&&fit();}else if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}else PERF.slow=0;}
+    if(FX&&FX.on&&FX.ao.enabled){FX.ao.enabled=false;}else if(PR>1.01){PR=Math.max(1,PR-.25);renderer.setPixelRatio(PR);fit&&fit();}else if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}}}else PERF.slow=0;}
 renderer.setAnimationLoop(()=>{
   const T0=performance.now();if(PERF.last)PERF.frame=PERF.frame*.95+(T0-PERF.last)*.05;PERF.last=T0;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
@@ -2347,9 +2358,56 @@ renderer.setAnimationLoop(()=>{
   for(let i=0;i<N;i++){const k=i*3,s=ds[i];if(!reduce){dp[k+1]+=dt*(.025+.03*Math.sin(s+t*.3));dp[k]+=dt*.03*Math.sin(t*.2+s*3);dp[k+2]+=dt*.03*Math.cos(t*.17+s*2);if(dp[k+1]>3.9)dp[k+1]=.2;}const b=beam(dp[k],dp[k+1],dp[k+2])*(.55+.45*Math.sin(t*1.3+s*7))*.9*WEATHER.dust;dc[k]=sunCol.r*b;dc[k+1]=sunCol.g*b;dc[k+2]=sunCol.b*b;}
   dg.attributes.position.needsUpdate=true;dg.attributes.color.needsUpdate=true;
   if(!reduce){for(const p of pl){const m=p.m;if(p.land>0){p.land-=dt;if(p.land<=0)spawn(p,true);continue;}m.position.addScaledVector(p.v,dt);m.position.x+=Math.sin(t*1.4+p.ph)*dt*.25;m.rotation.x+=p.s[0]*dt*1.6;m.rotation.y+=p.s[1]*dt*1.2;m.rotation.z+=p.s[2]*dt*1.4;if(m.position.y<=.05||m.position.x>9){if(m.position.x>9){spawn(p,true);continue;}m.position.y=.05+rnd()*.004;m.rotation.set(-Math.PI/2,0,rnd()*6.3);p.land=8+rnd()*10;}}}
-  const T2=performance.now();PERF.upd=PERF.upd*.95+(T2-T1)*.05;flushTex(T2);quality(T2);renderer.render(scene,camera);PERF.render=PERF.render*.95+(performance.now()-T2)*.05;
+  const T2=performance.now();PERF.upd=PERF.upd*.95+(T2-T1)*.05;flushTex(T2);quality(T2);(FX&&FX.on?FX.composer.render():renderer.render(scene,camera));PERF.render=PERF.render*.95+(performance.now()-T2)*.05;
 });
 
+/* ───── 2차: 사실적인 빛과 화면 ─────
+   ① 방 안의 빛(환경 지도): 창문과 천장 조명이 있는 작은 방을 만들어 그 빛을 모든 물건에 비춘다. 가죽 광택·금속·유리에 창이 비친다.
+      textures/room.hdr (실제 방을 찍은 360도 빛 사진)이 있으면 그것을 쓴다.
+   ② 물건이 맞닿은 곳의 은은한 그늘(SAO) ③ 카메라 같은 색 처리(ACES)와 가장자리 살짝 어둡게.
+   ?fx=0 을 붙이면 예전 화면으로 비교할 수 있다. 느리면 그늘(SAO)부터 저절로 꺼진다. */
+(function setupFX(){const want=new URLSearchParams(location.search).get('fx')!=='0';
+  const pm=new THREE.PMREMGenerator(renderer);
+  /* 작은 방: 따뜻한 벽, 왼쪽 위 큰 창문(햇살 쪽), 천장 부드러운 조명, 바닥 반사 */
+  const env=new THREE.Scene(),box=new THREE.BoxGeometry(1,1,1),B=(c,k)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.BackSide});
+  const room=new THREE.Mesh(box,B('#8a735e',1));room.scale.set(20,10,20);room.position.y=4;env.add(room);
+  const add=(c,k,sx,sy,sz,x,y,z)=>{const m=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k)}));m.scale.set(sx,sy,sz);m.position.set(x,y,z);env.add(m);};
+  const sd=sun.position.clone().normalize();
+  add('#fff1d8',WEATHER.rain?3:7,.2,5,7,sd.x>0?9.8:-9.8,5,sd.z*4);      /* 창문 */
+  add('#fff6ea',2.2,8,.2,8,0,8.9,0);                                     /* 천장 조명 */
+  add('#d8b48c',.9,20,.2,20,0,-.9,0);                                    /* 바닥(나무색 반사) */
+  let envTex=pm.fromScene(env,.03).texture;scene.environment=envTex;
+  const ENV_K=.28;hemi.intensity*=.4;   /* 환경 빛이 들어온 만큼 하늘빛은 줄인다 */
+  scene.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m&&m.isMeshStandardMaterial)m.envMapIntensity=ENV_K;});}});
+  /* 실제 방 HDRI가 있으면 교체 */
+  if(THREE.RGBELoader)new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load('textures/room.hdr',t=>{const e=pm.fromEquirectangular(t).texture;t.dispose();scene.environment=e;envTex=e;console.log('[fx] room.hdr 적용');},undefined,()=>{});
+  if(!want||!THREE.EffectComposer||!THREE.SAOPass)return;
+  const gl2=renderer.capabilities.isWebGL2,RT=gl2&&THREE.WebGLMultisampleRenderTarget?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;
+  const rt=new RT(2,2,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+  const composer=new THREE.EffectComposer(renderer,rt);composer.addPass(new THREE.RenderPass(scene,camera));
+  const ao=new THREE.SAOPass(scene,camera,false,true);Object.assign(ao.params,{saoBias:.5,saoIntensity:.025,saoScale:3,saoKernelRadius:30,saoMinResolution:0,saoBlur:true,saoBlurRadius:6,saoBlurStdDev:3,saoBlurDepthCutoff:.01});composer.addPass(ao);
+  /* 마지막: 노출 → ACES 필름 톤 → 화면 색(sRGB) → 가장자리 살짝 어둡게 */
+  const grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},exposure:{value:.92}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float exposure;varying vec2 vUv;
+      vec3 RRT(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}
+      vec3 aces(vec3 c){const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));
+        const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));c*=exposure/0.6;c=O*RRT(I*c);return clamp(c,0.,1.);}
+      vec3 srgb(vec3 c){return mix(pow(c,vec3(0.41666))*1.055-vec3(0.055),c*12.92,vec3(lessThanEqual(c,vec3(0.0031308))));}
+      void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;c=srgb(aces(c));float d=distance(vUv,vec2(.5));c*=mix(1.,.88,smoothstep(.42,.85,d));gl_FragColor=vec4(c,1.);}`});
+  composer.addPass(grade);
+  FX={on:true,composer,ao,grade,setSize(w,h){const pr=renderer.getPixelRatio();composer.setSize(w,h);composer.setPixelRatio&&composer.setPixelRatio(pr);ao.setSize(w*pr,h*pr);}};
+  fit();})();
+/* 실사 재질 묶음: textures/<이름>-color.jpg, -normal.jpg, -rough.jpg 중 있는 것만 쓴다 (Poly Haven 등 CC0 사진 재질) */
+const TL=new THREE.TextureLoader();
+function pbrSet(name,rep,cb){const out={},keys=['color','normal','rough'];let left=keys.length;
+  keys.forEach(k=>TL.load('textures/'+name+'-'+k+'.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=aniso;if(k==='color')t.encoding=THREE.sRGBEncoding;out[k]=t;if(--left===0)cb(out);},undefined,()=>{if(--left===0)cb(out);}));}
+function applyPBR(m,set,keepColor){if(!set.color&&!set.normal&&!set.rough)return false;if(set.color){m.map=set.color;if(!keepColor)m.color.set('#ffffff');}
+  if(set.normal){m.normalMap=set.normal;m.normalScale=new THREE.Vector2(1,1);m.bumpMap=null;}if(set.rough){m.roughnessMap=set.rough;m.roughness=1;}m.needsUpdate=true;return true;}
+pbrSet('desk',[3,2],S=>{if(applyPBR(desk.material,S))console.log('[fx] desk 재질 적용');});
+pbrSet('wall',[8,3],S=>{const w=scene.getObjectByName('wall');if(w&&applyPBR(w.material,S))console.log('[fx] wall 재질 적용');});
+/* 가죽 겉면 노멀·광택 지도 (색은 게임이 입힌다): leather-<종류>-normal.jpg, -rough.jpg */
+var LEATHER_PBR={};['calf','goat','kip','cow','faux'].forEach(k=>pbrSet('leather-'+k,[.5,.5],S=>{LEATHER_PBR[k]=S;}));
 /* ───── 2차: AI로 만든 3D 모델로 겉모습 바꾸기 ─────
    models/<파일이름>.glb 가 있으면 그 물건의 지금 모양(단순한 도형)을 숨기고 모델을 같은 크기·자리에 놓는다. 없으면 그대로.
    models/models.json 에 {"mug":{"rot":[0,90,0],"scale":1.1,"lift":0.02}} 처럼 방향·크기·높이를 다듬을 수 있다.
