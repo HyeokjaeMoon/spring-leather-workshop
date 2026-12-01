@@ -466,7 +466,7 @@ let notebook;
  const pages=new THREE.Mesh(new THREE.BoxGeometry(1.29,.1,1.74),std({color:'#f5efe3',roughness:.9}));pages.position.set(.02,.08,0);g.add(pages);
  const back=new THREE.Mesh(new THREE.BoxGeometry(1.35,.03,1.8),side);back.position.y=.015;g.add(back);
  const rib=new THREE.Mesh(new THREE.BoxGeometry(.05,.012,.9),std({color:'#c4697a',roughness:.8}));rib.position.set(.2,.01,1.2);g.add(rib);
- g.position.set(5.3,0,-2.8);g.rotation.y=.1;notebook=thing(g,'수첩',.35,openBook);}
+ g.position.set(-4.45,0,-2.7);g.rotation.y=-.12;notebook=thing(g,'수첩',.35,openBook);}
 /* 연필 */
 {const g=new THREE.Group(),i=new THREE.Group();
  i.add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.4,6),std({color:'#8fae7e',roughness:.5})));
