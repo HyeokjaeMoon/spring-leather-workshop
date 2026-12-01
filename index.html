@@ -420,7 +420,7 @@ const aniso=renderer.capabilities.getMaxAnisotropy();
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#5c4636');
 const camera=new THREE.PerspectiveCamera(32,1,.1,120);
-const camBase=new THREE.Vector3(.2,13,6.0),look=new THREE.Vector3(.2,0,.3);
+const camBase=new THREE.Vector3(.2,9.2,10.6),look=new THREE.Vector3(.2,0,.75);   /* 앉아서 책상을 비스듬히 내려다보는 자리 */
 camera.position.copy(camBase);camera.lookAt(look);
 
 function tex(w,h,draw,rep,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
@@ -450,6 +450,14 @@ const dialT=tex(256,128,(g,w,h)=>{g.fillStyle='#fbf3df';g.fillRect(0,0,w,h);g.fi
 /* 재질 */
 const wood=std({color:'#b98a5e',roughness:.5}),darkWood=std({color:'#7a5236',roughness:.55}),brass=std({color:'#c9a25a',metalness:.8,roughness:.35}),steel=std({color:'#cfd3d6',metalness:.9,roughness:.25});
 
+/* 공방 벽: 책상 너머로 보이는 따뜻한 회벽과 나무 징두리, 선반 */
+{const wallT=tex(512,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#e9dfcf');gr.addColorStop(1,'#d8c9b2');g.fillStyle=gr;g.fillRect(0,0,w,h);
+   for(let i=0;i<5000;i++){g.fillStyle=rnd()<.5?'rgba(120,95,70,.05)':'rgba(255,255,255,.06)';g.fillRect(rnd()*w,rnd()*h,2,2);}});
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,14),std({map:wallT,roughness:.95}));wall.position.set(0,5.5,-5.6);scene.add(wall);
+ const panelT=tex(512,128,(g,w,h)=>{g.fillStyle='#a8825c';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){g.fillStyle='rgba(60,35,20,.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(255,230,200,.08)';g.fillRect(x+2,0,2,h);}},[6,1]);
+ const panel=new THREE.Mesh(new THREE.PlaneGeometry(40,1.6),std({map:panelT,roughness:.75}));panel.position.set(0,.6,-5.58);scene.add(panel);
+ const shelf=new THREE.Mesh(new THREE.BoxGeometry(6,.12,.7),std({color:'#9c7650',roughness:.7}));shelf.position.set(2.2,3.6,-5.25);scene.add(shelf);
+ [[0,'#c58e8c'],[.55,'#93a883'],[1.05,'#9a5a2e'],[1.5,'#c9a06e']].forEach(([dx,c],k)=>{const rl=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.9,20),std({color:c,roughness:.6}));rl.rotation.z=Math.PI/2;rl.rotation.y=.15*(k%2?1:-1);rl.position.set(.4+dx*1.6,3.88,-5.2);scene.add(rl);});}
 /* 책상과 매트 */
 const desk=new THREE.Mesh(new THREE.BoxGeometry(18,.4,11),std({map:woodT,roughness:.55}));desk.position.y=-.2;scene.add(desk);
 const MAT={x:.2,z:.3,w:7.6,d:4.9,top:.04};   /* 화면 한가운데, 넉넉한 크기 */
@@ -684,7 +692,7 @@ function placeOnMat(lc,tc){
 }
 
 /* 화면 맞춤 */
-function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;const dist=camBase.distanceTo(look),v=2*Math.atan(6.9/(dist*camera.aspect))*180/Math.PI;camera.fov=Math.min(70,Math.max(31,v));camera.updateProjectionMatrix();}
+function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;const dist=camBase.distanceTo(look),v=2*Math.atan(7.6/(dist*camera.aspect))*180/Math.PI;camera.fov=Math.min(70,Math.max(31,v));camera.updateProjectionMatrix();}
 new ResizeObserver(fit).observe(stage);fit();
 
 /* ───── 3단계: 패턴대로 끌어서 재단하기 ─────
