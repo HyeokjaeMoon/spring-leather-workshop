@@ -376,7 +376,7 @@ const dotT=tex(64,64,g=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.ad
 const petalT=tex(64,64,g=>{const gr=g.createRadialGradient(32,42,2,32,34,32);gr.addColorStop(0,'#fff0f2');gr.addColorStop(1,'#f0a6b6');g.fillStyle=gr;g.beginPath();g.moveTo(32,61);g.bezierCurveTo(5,44,7,12,25,5);g.lineTo(32,14);g.lineTo(39,5);g.bezierCurveTo(57,12,59,44,32,61);g.fill();});
 /* 설명서 종이: 매트 아래 깔려 일부만 보인다 */
 const manualT=tex(512,640,(g,w,h)=>{g.fillStyle='#f8f3ea';g.fillRect(0,0,w,h);for(let i=0;i<1600;i++){g.fillStyle='rgba(120,100,80,.04)';g.fillRect(rnd()*w,rnd()*h,2,2);}g.fillStyle='rgba(70,55,45,.85)';g.font='bold 40px "Gowun Batang", serif';g.fillText('만드는 순서',44,82);g.fillStyle='rgba(196,105,122,.8)';g.fillRect(44,100,120,4);const steps=['재단 · 바깥판, 포켓, 안감','포켓 입구 마감','본딩 · 안감, 포켓','타공','바느질','엣지 마감'];g.font='26px "Gowun Dodum", sans-serif';steps.forEach((s,i)=>{const y=168+i*72;g.fillStyle='rgba(196,105,122,.85)';g.beginPath();g.arc(62,y-9,18,0,7);g.fill();g.fillStyle='#fff';g.font='bold 20px sans-serif';g.fillText(String(i+1),55,y-2);g.fillStyle='rgba(70,55,45,.8)';g.font='26px "Gowun Dodum", sans-serif';g.fillText(s,96,y);g.strokeStyle='rgba(70,55,45,.12)';g.beginPath();g.moveTo(44,y+26);g.lineTo(w-44,y+26);g.stroke();});});
-const coverT=tex(256,340,(g,w,h)=>{g.fillStyle='#b67f7c';g.fillRect(0,0,w,h);for(let i=0;i<3000;i++){g.fillStyle=rnd()<.5?'rgba(60,25,20,.10)':'rgba(255,235,225,.08)';g.fillRect(rnd()*w,rnd()*h,1.5,1.5);}g.strokeStyle='rgba(255,240,230,.45)';g.setLineDash([5,5]);g.lineWidth=2;g.strokeRect(14,14,w-28,h-28);g.setLineDash([]);g.fillStyle='rgba(255,245,235,.85)';g.font='bold 30px "Gowun Batang", serif';g.textAlign='center';g.fillText('작업 수첩',w/2,120);g.fillStyle='#5a3a33';g.fillRect(w-46,0,12,h);});
+const coverT=tex(256,340,(g,w,h)=>{g.fillStyle='#b67f7c';g.fillRect(0,0,w,h);for(let i=0;i<3000;i++){g.fillStyle=rnd()<.5?'rgba(60,25,20,.10)':'rgba(255,235,225,.08)';g.fillRect(rnd()*w,rnd()*h,1.5,1.5);}g.strokeStyle='rgba(255,240,230,.45)';g.setLineDash([5,5]);g.lineWidth=2;g.strokeRect(14,14,w-28,h-28);g.setLineDash([]);g.fillStyle='rgba(255,245,235,.85)';g.font='bold 30px "Gowun Batang", serif';g.save();g.translate(w/2-10,h/2);g.rotate(Math.PI/2);g.textAlign='center';g.textBaseline='middle';g.fillText('작업 수첩',0,0);g.restore();g.fillStyle='#5a3a33';g.fillRect(w-46,0,12,h);});
 const grilleT=tex(256,160,(g,w,h)=>{g.fillStyle='#f1e7d2';g.fillRect(0,0,w,h);g.fillStyle='rgba(110,90,70,.55)';for(let y=12;y<h;y+=14)for(let x=12;x<w;x+=14){g.beginPath();g.arc(x,y,3.2,0,7);g.fill();}});
 const dialT=tex(256,128,(g,w,h)=>{g.fillStyle='#fbf3df';g.fillRect(0,0,w,h);g.fillStyle='rgba(90,70,50,.7)';for(let i=0;i<20;i++)g.fillRect(20+i*11,40,2,i%5?18:30);g.font='16px sans-serif';['88','96','104'].forEach((s,i)=>g.fillText(s,24+i*82,104));g.fillStyle='#c4697a';g.fillRect(140,26,3,76);});
 
@@ -466,7 +466,7 @@ let notebook;
  const pages=new THREE.Mesh(new THREE.BoxGeometry(1.29,.1,1.74),std({color:'#f5efe3',roughness:.9}));pages.position.set(.02,.08,0);g.add(pages);
  const back=new THREE.Mesh(new THREE.BoxGeometry(1.35,.03,1.8),side);back.position.y=.015;g.add(back);
  const rib=new THREE.Mesh(new THREE.BoxGeometry(.05,.012,.9),std({color:'#c4697a',roughness:.8}));rib.position.set(.2,.01,1.2);g.add(rib);
- g.position.set(-4.45,0,-2.7);g.rotation.y=-.12;notebook=thing(g,'수첩',.35,openBook);}
+ g.position.set(-4.95,0,.78);g.rotation.y=Math.PI/2+.06;notebook=thing(g,'수첩',.35,openBook);}
 /* 연필 */
 {const g=new THREE.Group(),i=new THREE.Group();
  i.add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.4,6),std({color:'#8fae7e',roughness:.5})));
@@ -526,9 +526,9 @@ const mug=new THREE.Group();
 mug.add(lathe([[0,0],[.47,0],[.5,.04],[.5,.86],[.47,.9],[.43,.86],[.43,.08],[0,.08]],std({color:'#f3efe7',roughness:.2,side:THREE.DoubleSide}),32));
 const tea=new THREE.Mesh(new THREE.CircleGeometry(.43,32),std({color:'#b8783f',roughness:.05}));tea.rotation.x=-Math.PI/2;tea.position.y=.72;mug.add(tea);
 const mh=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,12,24,Math.PI),std({color:'#f3efe7',roughness:.2}));mh.rotation.z=-Math.PI/2;mh.position.set(.5,.45,0);mug.add(mh);
-mug.position.set(-5.2,0,2.45);thing(mug,'머그잔',.3);
+mug.position.set(-5.2,0,2.85);thing(mug,'머그잔',.3);
 /* 머그잔 받침 천 */
-{const g=new THREE.Group();g.add(flat(3.0,2.3,std({map:linenT,roughness:.95}),0,0,0,.1));g.position.set(-5.4,.004,2.5);thing(g,'천',.03);}
+{const g=new THREE.Group();g.add(flat(3.0,2.3,std({map:linenT,roughness:.95}),0,0,0,.1));g.position.set(-5.4,.004,2.9);thing(g,'천',.03);}
 const vase=new THREE.Group();
 vase.add(lathe([[0,0],[.28,0],[.34,.25],[.3,.7],[.14,1.0],[.12,1.15],[.15,1.2],[0,1.2]],std({color:'#cfe2d4',roughness:.25}),28));
 const bark=std({color:'#5e4535',roughness:.9}),bloom=std({color:'#f6c3cc',roughness:.6}),core=std({color:'#f1d77e',roughness:.6});
