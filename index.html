@@ -1220,7 +1220,9 @@ function readyAfterLanding(){if(phase!=='lobby')return;startRough();}
 onAllLanded=readyAfterLanding;
 function matPt(){ray.setFromCamera(ndc,camera);const m=new THREE.Vector3();if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.09),m))return null;return new THREE.Vector2(m.x,m.z);}
 function toOv(v){const l=mat.worldToLocal(new THREE.Vector3(v.x,.09,v.y));return rg.ov.toC(l.x,l.z);}
-function drawRough(extra,col){const o=rg.ov,g=o.g;g.clearRect(0,0,o.cv.width,o.cv.height);g.lineJoin=g.lineCap='round';
+function drawRough(extra,col,ghost){const o=rg.ov,g=o.g;g.clearRect(0,0,o.cv.width,o.cv.height);g.lineJoin=g.lineCap='round';
+  if(ghost){g.setLineDash([10,7]);g.lineWidth=3.5;g.strokeStyle=ghost.ok?'rgba(255,255,255,.95)':'rgba(220,70,60,.95)';g.fillStyle=ghost.ok?'rgba(255,255,255,.12)':'rgba(220,70,60,.12)';
+    g.beginPath();ghost.pts.forEach((v,i)=>{const [x,y]=toOv(v);i?g.lineTo(x,y):g.moveTo(x,y);});g.closePath();g.fill();g.stroke();g.setLineDash([]);}
   rg.pats.forEach(pt=>{if(!pt.traced)return;const ps=patWorldPts(pt);g.setLineDash([9,7]);g.strokeStyle='rgba(235,238,242,.95)';g.lineWidth=2.5;g.beginPath();ps.forEach((v,i)=>{const [x,y]=toOv(v);i?g.lineTo(x,y):g.moveTo(x,y);});g.closePath();g.stroke();g.setLineDash([]);});
   rg.loops.forEach(L=>{const n=L.pts.length;for(let i=0;i<n;i++){const a=L.pts[i],b=L.pts[(i+1)%n],[x0,y0]=toOv(a),[x1,y1]=toOv(b);
     g.strokeStyle=L.cut&&L.cut[i]?'rgba(50,30,18,.85)':'rgba(225,230,236,.98)';g.lineWidth=L.cut&&L.cut[i]?3.5:3;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}});
@@ -1250,7 +1252,7 @@ function roughDown(){const m=matPt();if(!m)return;
   if(phase==='scissor'){let best=null,bd=1e9;rg.loops.forEach((L,li)=>{if(L.done)return;L.pts.forEach((v,i)=>{const d=v.distanceToSquared(m);if(d<bd){bd=d;best={li,i};}});});
     if(!best)return;rg.job=rg.loops[best.li];rg.job.idx=best.i;rg.down=true;stage.classList.add('drag');}}
 function roughUp(){rg.down=false;stage.classList.remove('drag');fric(null);
-  if(rg.drag){const pt=rg.drag.pt;rg.drag=null;const why=patOK(pt);
+  if(rg.drag){const pt=rg.drag.pt;rg.drag=null;rg.ghostKey='';drawRough();pt.mesh.material.opacity=1;const why=patOK(pt);
     if(why){toast(why);pt.back=true;}else{pt.placed=true;pt.mesh.position.y=hides[pt.hide].position.y+hides[pt.hide].depth+.012;sfx.thud();
       if(rg.pats.every(p=>p.placed)){setPhase('needPen');}}}
   if(phase==='draw'&&rg.stroke){const raw=rg.stroke;rg.stroke=null;if(raw.length<8){drawRough();return;}
@@ -1272,7 +1274,10 @@ function roughFrame(dt,t){
     if(pt.fade>=0){pt.fade+=dt;const k=Math.min(1,pt.fade/.8);pt.mesh.position.y+=dt*.8;pt.mesh.material.opacity=1-k;if(k>=1){scene.remove(pt.mesh);pt.fade=-2;}}});
   if(!ROUGH.has(phase)&&phase!=='needPen'&&phase!=='needScissors')return;
   const m=matPt();
-  if(rg.drag&&m){const pt=rg.drag.pt;pt.mesh.position.set(m.x+rg.drag.off.x,.4,m.y+rg.drag.off.y);}
+  if(rg.drag&&m){const pt=rg.drag.pt;pt.mesh.position.set(m.x+rg.drag.off.x,.22,m.y+rg.drag.off.y);pt.mesh.material.opacity=.5;
+    /* 놓일 자리 미리보기: 가죽 위에 점선. 놓을 수 있으면 하얀색, 아니면 빨간색과 이유 */
+    const key=pt.mesh.position.x.toFixed(2)+','+pt.mesh.position.z.toFixed(2);if(key!==rg.ghostKey){rg.ghostKey=key;const why=patOK(pt);drawRough(null,null,{pts:patWorldPts(pt,90),ok:!why});
+      const h=$('hint');if(why){h.textContent=why;h.classList.remove('off');}else guide(GUIDE.placePattern);}}
   if(phase==='draw'&&tools.pen.held&&m){tools.pen.goal.set(m.x,.1,m.y);
     if(rg.down&&rg.stroke){const last=rg.stroke[rg.stroke.length-1];if(m.distanceTo(last)>.025){rg.stroke.push(m.clone());drawRough(rg.stroke);fric('edge',.5);}}}
   if(phase==='scissor'&&tools.scissors.held){const sc=tools.scissors,L=rg.job;
