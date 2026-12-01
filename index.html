@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>
 /* 글씨체: 산돌 미생 (게임에 쓰는 글자만 담은 작은 파일, 라이선스는 fonts/글꼴-라이선스.md) */
-@font-face{font-family:"SDMiSaeng";src:url("fonts/sd-misaeng-subset.woff2?v=3a33cc22") format("woff2");font-display:swap;size-adjust:118%}
+@font-face{font-family:"SDMiSaeng";src:url("fonts/sd-misaeng-subset.woff2?v=f0137a12") format("woff2");font-display:swap;size-adjust:118%}
 /* 1단계: 햇살 책상 로비와 수첩
    2단계: 연필 설정 메모, 라디오 배경음, 설명서 종이, 물건 밑 바닥 그림자
    메뉴는 따로 없다. 책상 위 물건이 곧 메뉴다. */
@@ -493,7 +493,7 @@ const linenT=tex(256,256,(g,w,h)=>{g.fillStyle='#eee4d3';g.fillRect(0,0,w,h);for
 const dotT=tex(64,64,g=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);},null,false);
 const petalT=tex(64,64,g=>{const gr=g.createRadialGradient(32,42,2,32,34,32);gr.addColorStop(0,'#fff0f2');gr.addColorStop(1,'#f0a6b6');g.fillStyle=gr;g.beginPath();g.moveTo(32,61);g.bezierCurveTo(5,44,7,12,25,5);g.lineTo(32,14);g.lineTo(39,5);g.bezierCurveTo(57,12,59,44,32,61);g.fill();});
 /* 설명서 종이: 매트 아래 깔려 일부만 보인다 */
-const manualT=tex(512,640,(g,w,h)=>{g.fillStyle='#f8f3ea';g.fillRect(0,0,w,h);for(let i=0;i<1600;i++){g.fillStyle='rgba(120,100,80,.04)';g.fillRect(rnd()*w,rnd()*h,2,2);}g.fillStyle='rgba(70,55,45,.85)';g.font='bold 40px "Gowun Batang", serif';g.fillText('만드는 순서',44,82);g.fillStyle='rgba(196,105,122,.8)';g.fillRect(44,100,120,4);const steps=['수첩에서 고르기','재단 · 뒤판, 포켓, 안감','포켓 입구 마감','본딩 · 사포질, 본드, 롤러','타공 · 선 긋고 목타','바느질','엣지 마감 · 엣지코트'];g.font='26px "Gowun Dodum", sans-serif';steps.forEach((s,i)=>{const y=160+i*66;g.fillStyle='rgba(196,105,122,.85)';g.beginPath();g.arc(62,y-9,18,0,7);g.fill();g.fillStyle='#fff';g.font='bold 20px sans-serif';g.fillText(String(i+1),55,y-2);g.fillStyle='rgba(70,55,45,.8)';g.font='26px "Gowun Dodum", sans-serif';g.fillText(s,96,y);g.strokeStyle='rgba(70,55,45,.12)';g.beginPath();g.moveTo(44,y+26);g.lineTo(w-44,y+26);g.stroke();});});
+const manualT=tex(512,640,(g,w,h)=>{g.fillStyle='#f8f3ea';g.fillRect(0,0,w,h);for(let i=0;i<1600;i++){g.fillStyle='rgba(120,100,80,.04)';g.fillRect(rnd()*w,rnd()*h,2,2);}g.fillStyle='rgba(70,55,45,.85)';g.font='bold 40px "Gowun Batang", serif';g.fillText('만드는 순서',44,82);g.fillStyle='rgba(196,105,122,.8)';g.fillRect(44,100,120,4);const steps=['수첩에서 고르기','재단 · 뒤판, 포켓, 안감','본딩 · 사포질, 본드, 롤러','타공 · 선 긋고 목타','바느질','엣지 마감 · 엣지코트'];g.font='26px "Gowun Dodum", sans-serif';steps.forEach((s,i)=>{const y=160+i*66;g.fillStyle='rgba(196,105,122,.85)';g.beginPath();g.arc(62,y-9,18,0,7);g.fill();g.fillStyle='#fff';g.font='bold 20px sans-serif';g.fillText(String(i+1),55,y-2);g.fillStyle='rgba(70,55,45,.8)';g.font='26px "Gowun Dodum", sans-serif';g.fillText(s,96,y);g.strokeStyle='rgba(70,55,45,.12)';g.beginPath();g.moveTo(44,y+26);g.lineTo(w-44,y+26);g.stroke();});});
 const coverT=tex(256,340,(g,w,h)=>{g.fillStyle='#b67f7c';g.fillRect(0,0,w,h);for(let i=0;i<3000;i++){g.fillStyle=rnd()<.5?'rgba(60,25,20,.10)':'rgba(255,235,225,.08)';g.fillRect(rnd()*w,rnd()*h,1.5,1.5);}g.strokeStyle='rgba(255,240,230,.45)';g.setLineDash([5,5]);g.lineWidth=2;g.strokeRect(14,14,w-28,h-28);g.setLineDash([]);g.fillStyle='rgba(255,245,235,.85)';g.font='bold 30px "Gowun Batang", serif';g.save();g.translate(w/2-10,h/2);g.rotate(Math.PI/2);g.textAlign='center';g.textBaseline='middle';g.fillText('작업 수첩',0,0);g.restore();g.fillStyle='#5a3a33';g.fillRect(w-46,0,12,h);});
 const grilleT=tex(256,160,(g,w,h)=>{g.fillStyle='#f1e7d2';g.fillRect(0,0,w,h);g.fillStyle='rgba(110,90,70,.55)';for(let y=12;y<h;y+=14)for(let x=12;x<w;x+=14){g.beginPath();g.arc(x,y,3.2,0,7);g.fill();}});
 const dialT=tex(256,128,(g,w,h)=>{g.fillStyle='#fbf3df';g.fillRect(0,0,w,h);g.fillStyle='rgba(90,70,50,.7)';for(let i=0;i<20;i++)g.fillRect(20+i*11,40,2,i%5?18:30);g.font='16px sans-serif';['88','96','104'].forEach((s,i)=>g.fillText(s,24+i*82,104));g.fillStyle='#c4697a';g.fillRect(140,26,3,76);});
@@ -530,7 +530,7 @@ function hitBox(g,lift=0,pad=.22){const src=g.blobSrc||g,p=g.position.clone(),ry
   const b=new THREE.Box3().setFromObject(src),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());g.position.copy(p);g.rotation.y=ry;g.updateMatrixWorld(true);
   /* 떠오른 뒤에도 원래 자리를 덮도록 아래로 떠오르는 높이만큼 늘린다 (올리면 물건이 마우스에서 도망가 깜빡이지 않게) */
   const m=new THREE.Mesh(new THREE.BoxGeometry(sz.x+pad,Math.max(sz.y,.1)+.1+lift,sz.z+pad),hitMat);m.position.copy(c);m.position.y-=lift/2;m.visible=false;m.userData.hit=true;g.add(m);g.userData.hitBox=m;}
-function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,z0:g.position.z,ry0:g.rotation.y,ph:rnd()*6,blob:lift>.2?blob(g):null};if(lift>.2)hitBox(g,lift);things.push(g);scene.add(g);return g;}
+function thing(g,name,lift,onClick){g.userData={thing:true,name,lift,onClick,h:0,y0:g.position.y,z0:g.position.z,ry0:g.rotation.y,ph:rnd()*6,blob:lift>.2?blob(g):null};if(lift>=.15)hitBox(g,lift);   /* 얇은 쇠자처럼 떠오르는 도구도 마우스에서 빠져나가지 않게 */things.push(g);scene.add(g);return g;}
 const lathe=(pts,m,seg=18)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg),m);
 
 /* 칼 */
@@ -976,7 +976,7 @@ function finishJob(){const jb=job;job=null;cutEnd();
   sfx.peel();setTimeout(()=>sfx.thud(),380);
   if(jobIdx<sheets.length-1){toast(`${PIECE_NAMES[jobIdx]} 재단 끝`);setTimeout(()=>{if(phase==='cut')startJob(jobIdx+1);},900);}
   else{phase='cutDone';held=false;returning=true;stage.classList.remove('cutting');dropTool(tools.ruler);
-    toast('재단 끝! 조각 네 장이 매트에 남았어요');guide('재단 끝! 잠시 후 포켓 입구를 다듬어요');setTimeout(startStage4,1400);
+    toast('재단 끝! 조각 네 장이 매트에 남았어요');guide('재단 끝! 잠시 후 조각들을 붙여요');setTimeout(startStage4,1400);
     pieces.forEach(pc=>thing(pc,'가죽 조각',.12));}}
 function resetCut(){resetRough();if(job){job.sh.remove(job.ov);job=null;}cutEnd();jobIdx=0;
   reset4();pieces.forEach(pc=>{if(pc.parent)pc.parent.remove(pc);const i=things.indexOf(pc);if(i>=0)things.splice(i,1);});pieces=[];
@@ -1048,11 +1048,12 @@ function clickTool(key){const want=NEXT_TOOL[phase];
 const w4={tool:null,down:false,prev:null,ov:null,edge:null,glue:null,drag:null,press:0,speed:0,shav:[],acc:0};
 const P_OUT=()=>pieces[0],P_POCKET=()=>pieces[w4.pk!=null?w4.pk:1],P_LINING=()=>pieces[2];
 function stepNow(){if(['lobby','chooseLeather','chooseThread','chooseDone'].includes(phase))return 0;if(['needKnife','needRuler','cut','placePattern','needPen','draw','needScissors','scissor'].includes(phase))return 1;
-  if(['cutDone','needEdge','edge','edgeWait','needSlick','slick','slickWait'].includes(phase))return 2;if(['bondDone','needDivider','divide','needPunch','needHammer','punch'].includes(phase))return 4;if(['punchDone','needNeedle','sew','needTrim','trim','needLighter','melt'].includes(phase))return 5;if(phase==='sewDone'||W7.has(phase))return 6;return 3;}
+  if(['bondDone','needDivider','divide','needPunch','needHammer','punch'].includes(phase))return 3;if(['punchDone','needNeedle','sew','needTrim','trim','needLighter','melt'].includes(phase))return 4;if(phase==='sewDone'||W7.has(phase))return 5;return 2;}   /* 0 고르기 1 재단 2 본딩 3 타공 4 바느질 5 엣지 */
 /* 작업 중인 가죽은 '마우스 올리면 떠오르는 물건' 목록에서 뺀다 (떠오르기가 높이·방향을 덮어쓰지 않게) */
 function unthingPieces(){pieces.forEach(pc=>{const i=things.indexOf(pc);if(i>=0){things.splice(i,1);pc.position.y=pc.parent===scene?MAT.top+.001:pc.position.y;pc.rotation.y=pc.userData.ry0||0;}});}
+/* 포켓 입구 마감 단계는 뺐다: 재단이 끝나면 뒤판을 뒤집고 바로 본딩으로 */
 function startStage4(){unthingPieces();if(phase!=='cutDone')return;
-  setPhase('needEdge');}
+  w4.round=0;phase='slickWait';flipOut();toast('뒤판을 뒤집어 속면이 위로 오게 했어요');setTimeout(()=>setPhase('needGlue'),700);}
 const GUIDE={needEdge:'반짝이는 엣지 도구를 집어 들어 보세요',edge:'포켓 위쪽 입구를 따라 끌어 모서리를 깎아 보세요',
   needSlick:'이번엔 반짝이는 문지르개를 집어 보세요',slick:'깎은 입구를 앞뒤로 문지르면 진해지며 윤이 나요',
   needGlue1:'반짝이는 붓을 집어 본드를 발라 볼까요?',glue1:'바깥판의 점선 띠 안에 본드를 펴 발라 보세요',
@@ -1725,8 +1726,8 @@ beginPhase=function(p){if(p==='draw'){setPhase(p);drawRough();return;}if(p==='sc
 /* ───── 확인용 건너뛰기: 주소 끝에 ?skip=단계 를 붙이면 앞 단계를 자동으로 끝내고 그 단계부터 시작한다 ─────
    단계 이름: rough(도면 놓기) knife(칼 재단) edge(포켓 입구) glue(본드) punch(타공) sew(바느질) done(다 꿰맨 뒤)
    게임을 처음 하는 사람에게는 보이지 않는다. 만드는 사람이 확인하는 데만 쓴다. */
-const SKIP_ORDER=['rough','scissor','knife','edge','glue','divide','punch','sew','done','polish','coat','finale'];
-const SKIP_PHASE={rough:'placePattern',scissor:'needScissors',knife:'needKnife',edge:'needEdge',glue:'needGlue',divide:'needDivider',punch:'needPunch',sew:'needNeedle',done:'sewDone',polish:'needRound',coat:'needCoat',finale:'finale'};
+const SKIP_ORDER=['rough','scissor','knife','glue','divide','punch','sew','done','polish','coat','finale'];
+const SKIP_PHASE={rough:'placePattern',scissor:'needScissors',knife:'needKnife',glue:'needGlue',divide:'needDivider',punch:'needPunch',sew:'needNeedle',done:'sewDone',polish:'needRound',coat:'needCoat',finale:'finale'};
 async function devSkip(target){const until=async f=>{for(let i=0;i<400&&!f();i++)await new Promise(r=>setTimeout(r,50));};
   const reach=k=>SKIP_ORDER.indexOf(target)<=SKIP_ORDER.indexOf(k);
   choice.item='wallet';choice.leather=new URLSearchParams(location.search).get('leather')==='faux'?LEATHERS.find(L=>L.type.k==='faux'):LEATHERS[1];choice.thread=THREADS[0];refresh();placeOnMat(choice.leather.c,choice.thread.c);hinted=true;
@@ -1741,10 +1742,7 @@ async function devSkip(target){const until=async f=>{for(let i=0;i<400&&!f();i++
   rg.loops.forEach(L=>finishRough(L));await until(()=>phase==='needKnife');if(reach('knife'))return;
   /* 칼 재단 */
   pickKnife();clickTool('ruler');for(let n=0;n<sheets.length;n++){await until(()=>job&&jobIdx===n);job.edges.forEach(e=>{e.cov.fill(1);e.count=EDGE_N;e.done=true;});finishJob();}
-  await until(()=>phase==='needEdge');if(reach('edge'))return;
-  /* 포켓 입구 깎기, 문지르기 */
-  clickTool('edge');while(phase==='edge'){w4.edge.shaved.fill(1);w4.edge.count=w4.edge.pts.length;drawEdge();finishPhase();}await until(()=>phase==='needSlick'||phase==='needGlue');
-  clickTool('slick');while(phase==='slick'){w4.edge.polish.fill(1);drawEdge();finishPhase();}await until(()=>phase==='needGlue');if(reach('glue'))return;
+  await until(()=>phase==='needGlue');if(reach('glue'))return;
   /* 본드, 겹치기, 누르기 두 번 */
   for(let k=0;k<STACK.length;k++){if(phase==='needScuff'){clickTool('sand');finishScuff();await until(()=>phase==='needGlue');}
     clickTool('glue');finishPhase();finishPhase();await until(()=>phase==='place');const pc=pieces[STACK[w4.round]],T=stackTarget(w4.round);pc.position.copy(T.p);pc.quaternion.copy(T.q);setPhase('press');finishPhase();
@@ -2301,7 +2299,6 @@ const ICON={
 const STEPS=[
   {t:'수첩에서 고르기',d:'수첩에서 카드지갑을 고르고, 벽 선반에서 가죽과 실을 골라요.',tools:'수첩, 벽 선반',ic:['book']},
   {t:'재단',d:'도면을 가죽에 올려 둘레를 그리고 가위로 크게 자른 뒤, 칼로 도면 선을 따라 정확히 잘라요.',tools:'은펜, 가위, 칼',ic:['knife']},
-  {t:'포켓 입구 마감',d:'카드가 드나들 포켓 두 장의 입구 모서리를 깎고 문질러 매끈하게.',tools:'엣지 도구, 문지르개',ic:['edge']},
   {t:'본딩',d:'매끈한 겉면은 사포로 살짝 긁고, 붙일 조각 뒷면과 붙을 자리 양쪽에 본드를 발라 꾸덕해지면 뒤집어 붙여요. 다 붙이면 롤러로 꾹.',tools:'사포 스펀지, 붓과 본드, 롤러',ic:['glue']},
   {t:'타공',d:'디바이더로 가장자리 안쪽에 바느질 선을 긋고, 그 선에 목타를 대고 망치로 톡톡 구멍을 뚫어요.',tools:'디바이더, 목타, 망치',ic:['punch']},
   {t:'바느질',d:'구멍을 따라 한 땀씩 누르고 당겨 꿰매요.',tools:'바늘과 실',ic:['thread']},
