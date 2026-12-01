@@ -1278,6 +1278,29 @@ function pencil3dFrame(dt){if(!p3r)return;const want=panel===book&&book.classLis
    shadow.scale.set(L2,10*u,1);shadow.rotation.z=ang;shadow.position.set(tx+Math.cos(ang)*L2/2+3*u,ty+Math.sin(ang)*L2/2-6*u,-.5);}
   p3r.render(p3s,p3c);}
 
+/* ───── 허리 숙여 들여다보기: 작업 중에는 카메라가 작업하는 가죽 쪽으로 천천히 다가간다 ─────
+   도구를 집을 차례이거나 조각을 끌어 옮길 때는 책상 전체가 보이는 원래 자리로 돌아간다.
+   본드를 칠할 때는 본드 통도 가죽 옆으로 옮겨 와, 다가간 화면 안에서 묻힐 수 있게 한다 */
+const camAt=camBase.clone(),lookAt=look.clone(),_cp=new THREE.Vector3(),_cl=new THREE.Vector3();
+const glueHome=new THREE.Vector3().copy(glueObj.position);let glueAway=null;
+function pieceCenter(o){const b=new THREE.Box3().setFromObject(o);return b.getCenter(new THREE.Vector3());}
+function camFocus(){
+  if(phase==='cut'&&job)return {c:job.sh.getWorldPosition(new THREE.Vector3()),r:1.7};
+  if(['edge','slick'].includes(phase)&&P_POCKET())return {c:P_POCKET().getWorldPosition(new THREE.Vector3()),r:1.5};
+  if(['glue1','glue2'].includes(phase)&&P_OUT()){const c=P_OUT().getWorldPosition(new THREE.Vector3());return {c:c.clone().lerp(glueObj.position,.32),r:2.3};}
+  if(['press1','press2','punch','sew','needHammer'].includes(phase)&&P_OUT())return {c:pieceCenter(P_OUT()),r:1.8};
+  return null;}
+function camFrame(dt){
+  /* 본드 통: 본드를 칠하는 동안 가죽 오른쪽 옆으로 */
+  const wantPot=(phase==='glue1'||phase==='glue2')&&P_OUT()?P_OUT().getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(1.85,0,-.35)):glueHome;
+  wantPot.y=glueObj.userData.y0;const kp=reduce?1:Math.min(1,dt*3);glueObj.position.x+=(wantPot.x-glueObj.position.x)*kp;glueObj.position.z+=(wantPot.z-glueObj.position.z)*kp;
+  if(insp)return;
+  const F=camFocus();
+  if(F){const dir=new THREE.Vector3().subVectors(camBase,look).normalize(),d=F.r/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*1.15;
+    _cl.copy(F.c);_cl.y=0;_cp.copy(_cl).addScaledVector(dir,Math.min(d,camBase.distanceTo(look)));}
+  else{_cp.copy(camBase);_cl.copy(look);}
+  const k=reduce?1:Math.min(1,dt*2.2);camAt.lerp(_cp,k);lookAt.lerp(_cl,k);camera.position.copy(camAt);camera.lookAt(lookAt);}
+
 /* ───── 들어서 보기: 오른쪽 클릭한 물건을 눈앞으로 들어 360도 돌려 본다 ─────
    책상 위 물건, 매트 위 가죽과 안감, 손에 든 도구 모두 된다. 원래 물건은 그대로 두고 똑같은 모형을 눈앞에 띄운다. */
 let insp=null;
@@ -1494,7 +1517,7 @@ renderer.setAnimationLoop(()=>{
     o.position.y=u.y0+u.lift*up*(1+bob);if(o===pencilObj&&notebook)o.position.y+=notebook.position.y-notebook.userData.y0;if(u.slide)o.position.z=u.z0-u.slide*up;
     o.rotation.y=u.ry0+(reduce?0:Math.sin(t*2.6+u.ph)*.055*h);
     if(u.blob){const b=u.blob;b.m.material.opacity=BLOB*(1-.55*up);b.m.scale.x=b.sx*(1+.25*up);b.m.scale.z=b.sz*(1+.25*up);}}
-  pencil3dFrame(dt);roughFrame(dt,t);cutFrame(dt,t);work4Frame(dt,t);work5Frame(dt,t);work6Frame(dt,t);inspectFrame(dt);
+  camFrame(dt);pencil3dFrame(dt);roughFrame(dt,t);cutFrame(dt,t);work4Frame(dt,t);work5Frame(dt,t);work6Frame(dt,t);inspectFrame(dt);
   if(radioDial)radioDial.material.emissiveIntensity+=((radio.on?.55:0)-radioDial.material.emissiveIntensity)*Math.min(1,dt*4);
 
   /* 매트로 내려앉는 가죽 */
