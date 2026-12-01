@@ -1436,9 +1436,9 @@ Object.assign(GUIDE,{needRound:'마지막 마감이에요. 반짝이는 칼을 �
   needEdge7:'반짝이는 엣지 도구를 집어 테두리를 다듬어요',edge7:'테두리를 따라 한 바퀴 끌어 모서리를 깎아요',
   needCrease:'반짝이는 장식선 도구를 집어요',crease7:'테두리 안쪽 점선을 따라 한 바퀴 그어 장식선을 넣어요',
   needSlick7:'마지막! 문지르개를 집어 테두리에 윤을 내요',slick7:'테두리를 앞뒤로 문지르면 진해지며 윤이 나요',finale:'완성! 끌어서 돌려 보세요'});
-const w7={round:[false,false,false,false],markers:[],anim:null,per:null,cr:null,band:null,prev:null,fin:null,drag:null};
+const w7={queue:[],round:[false,false,false,false],markers:[],anim:null,per:null,cr:null,band:null,prev:null,fin:null,drag:null};
 function startStage7(){if(phase!=='sewDone')return;const out=P_OUT(),i=things.indexOf(out);if(i>=0)things.splice(i,1);out.position.y=MAT.top+.001;
-  w7.round=[false,false,false,false];const P=PATTERNS[0],hw=P.w/2,hh=P.h/2;
+  w7.round=[false,false,false,false];w7.queue=[];w7.anim=null;const P=PATTERNS[0],hw=P.w/2,hh=P.h/2;
   w7.markers=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,z])=>{const m=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,6,24),new THREE.MeshBasicMaterial({color:'#ffffff',toneMapped:false,transparent:true,opacity:.9}));
     m.rotation.x=-Math.PI/2;m.position.set(x,topAt(x*.97,z*.97)+.02,z);out.add(m);return m;});
   glowOn=1;setPhase('needRound');}
@@ -1446,9 +1446,9 @@ function takeKnifeForRound(){glowOn=0;held=true;returning=false;knifeHome.p.set(
   const i=things.indexOf(knife);if(i>=0)things.splice(i,1);if(knife.userData.blob)knife.userData.blob.m.visible=false;knifeAt.copy(knife.position).add(tipOff);
   knifeGoal.copy(P_OUT().getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(1.4,.35,.3));sfx.pick();setPhase('round');}
 const CORNERS=()=>{const P=PATTERNS[0],hw=P.w/2,hh=P.h/2;return [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]];};
-function roundClick(){if(w7.anim)return;const out=P_OUT(),m=mouseOn(out,topY(out));if(!m)return;let best=-1,bd=.45;
-  CORNERS().forEach(([x,z],c)=>{if(w7.round[c])return;const d=Math.hypot(m.x-x,m.y-z);if(d<bd){bd=d;best=c;}});
-  if(best<0){toast('하얀 고리가 있는 모서리를 눌러요');return;}w7.anim={c:best,t:0};noise(.3,3000,1.4,.07);}
+function roundClick(){const out=P_OUT(),m=mouseOn(out,topY(out));if(!m)return;let best=-1,bd=.45;
+  CORNERS().forEach(([x,z],c)=>{if(w7.round[c]||(w7.anim&&w7.anim.c===c)||w7.queue.includes(c))return;const d=Math.hypot(m.x-x,m.y-z);if(d<bd){bd=d;best=c;}});
+  if(best<0){toast('하얀 고리가 있는 모서리를 눌러요');return;}if(w7.anim){w7.queue.push(best);return;}w7.anim={c:best,t:0};noise(.3,3000,1.4,.07);}
 function rebuildRounded(){const f=w7.round,R0=.15;
   [0,1,2,3].forEach(k=>{const pc=pieces[k],P=PATTERNS[k],x0=-P.w/2,x1=P.w/2,y0=-P.h/2,y1=P.h/2;let rTL=0,rTR=0,rBR=0,rBL=0;
     if(k===0){rTL=f[0]?R0:0;rTR=f[1]?R0:0;rBR=f[2]?R0:0;rBL=f[3]?R0:0;}
@@ -1508,7 +1508,7 @@ function finaleFrame(dt,t){
     A.t+=dt/.6;const k=Math.min(1,A.t),ang=[[Math.PI,1.5*Math.PI],[1.5*Math.PI,2*Math.PI],[0,.5*Math.PI],[.5*Math.PI,Math.PI]][A.c],th=ang[0]+(ang[1]-ang[0])*k;
     knifeGoal.copy(P_OUT().localToWorld(new THREE.Vector3(cx+R*Math.cos(th),topAt(x*.96,z*.96),cz+R*Math.sin(th))));
     if(!reduce&&Math.random()<.4){w4.tool=w4.tool||{at:knifeAt};shave(.02);}
-    if(k>=1){w7.round[A.c]=true;w7.anim=null;rebuildRounded();const mk=w7.markers[A.c];if(mk){mk.visible=false;}sfx.peel();if(w7.round.every(Boolean))finishRound();}}
+    if(k>=1){w7.round[A.c]=true;w7.anim=null;if(w7.queue.length){w7.anim={c:w7.queue.shift(),t:0};noise(.3,3000,1.4,.07);}rebuildRounded();const mk=w7.markers[A.c];if(mk){mk.visible=false;}sfx.peel();if(w7.round.every(Boolean))finishRound();}}
   w7.markers.forEach((m,i)=>{if(m.visible)m.scale.setScalar(1+(reduce?0:.15*Math.sin(t*4+i)));});
   if(w7.fin){const F=w7.fin,out=P_OUT();if(F.t<1){F.t=Math.min(1,F.t+dt/(reduce?.01:1.6));const e=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
       out.position.lerpVectors(F.from,FIN_POS,e);out.position.y+=Math.sin(F.t*Math.PI)*.4;out.quaternion.slerpQuaternions(F.q0,F.q1,e);}
