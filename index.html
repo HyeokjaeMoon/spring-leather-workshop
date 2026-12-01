@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#5c4636;color:var(--in
 .stage.inspecting #c{cursor:grab}
 .stage.inspecting.drag #c{cursor:grabbing}
 @media(max-width:700px){.inspect span{display:none}}
-.finale{position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:20;text-align:center;background:rgba(255,250,243,.94);border-radius:18px;padding:14px 26px 16px;box-shadow:0 8px 24px rgba(40,25,15,.25)}
+.finale{position:fixed;top:78px;left:22px;z-index:20;text-align:center;background:rgba(255,250,243,.94);border-radius:18px;padding:14px 26px 16px;box-shadow:0 8px 24px rgba(40,25,15,.25)}
 .finale h2{margin:0;font:700 26px/1.2 "SDMiSaeng","Gowun Batang",serif}
 .finale b{display:block;font-weight:400;color:var(--muted);margin:2px 0}
 .finale p{margin:0 0 10px;font-size:15px;color:var(--muted)}
@@ -1391,7 +1391,7 @@ function camFocus(){
   if(phase==='glue'&&P_OUT()){const c=P_OUT().getWorldPosition(new THREE.Vector3());return {c:c.clone().lerp(glueObj.position,.32),r:2.3};}
   if(['sew','trim','melt'].includes(phase)&&P_OUT()&&w6.holes.length)return sewCam();
   if(['press','punch','round','edge7','crease7','slick7'].includes(phase)&&P_OUT())return {c:pieceCenter(P_OUT()),r:1.8};
-  if(phase==='finale')return {c:FIN_POS.clone(),r:1.5};
+  if(phase==='finale')return {c:FIN_POS.clone().add(new THREE.Vector3(0,0,-.55)),r:1.75};
   return null;}
 function camFrame(dt){
   /* 본드 통: 본드를 칠하는 동안 가죽 오른쪽 옆으로 */
@@ -1498,9 +1498,10 @@ function finishPerim(){const p=phase;w4.down=false;stage.classList.remove('drag'
   if(p==='crease7'){toast('장식선이 들어갔어요');dropTool(w4.tool);w4.tool=null;phase='w7wait';drawHoles();setTimeout(()=>setPhase('needSlick7'),800);}
   if(p==='slick7'){dropTool(w4.tool);w4.tool=null;startFinale();}}
 /* 완성: 햇살이 드는 자리로 옮겨 세워 두고, 끌어서 돌려 본다 */
-const FIN_POS=new THREE.Vector3(-2.2,.75,-.6);
+const FIN_POS=new THREE.Vector3(-1.4,.85,-.3);
 function startFinale(){const out=P_OUT();phase='finale';stage.classList.remove('work');guide(GUIDE.finale);
-  w7.fin={t:0,from:out.position.clone(),q0:out.quaternion.clone(),q1:new THREE.Quaternion().setFromEuler(new THREE.Euler(-.75,.25,0))};
+  w7.fin={t:0,from:out.position.clone(),q0:out.quaternion.clone(),q1:new THREE.Quaternion().setFromEuler(new THREE.Euler(.38,.3,0))};
+  w4.shav.forEach(x=>scene.remove(x.m));w4.shav=[];
   [1047,1319,1568,2093].forEach((f,i)=>tone(f,f,.9,.06,i*.12));noise(.6,6000,2,.03,.3);
   setTimeout(()=>{const C=$('finale');C.querySelector('b').textContent=`${choice.leather?choice.leather.name:''} 가죽 · ${choice.thread?choice.thread.name:''} 실`;C.hidden=false;},900);}
 function finaleFrame(dt,t){
