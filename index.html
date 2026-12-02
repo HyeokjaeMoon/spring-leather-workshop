@@ -2464,6 +2464,8 @@ function applyExtra(file,gltf){
 function applyModel(file,gltf){if(!MODEL_FILES[file])return applyExtra(file,gltf);const name=MODEL_FILES[file],g=findThing(name);if(!g)return;
   const keep=new Set();if(name==='붓과 본드')keep.add(brushObj);   /* 붓은 따로 집는 도구라 그대로 둔다 */
   /* 라이터: 불꽃·불빛은 안쪽 묶음에 있으니 그 묶음은 남기고 몸통 조각만 숨긴다 */
+  /* 바늘과 실: 고른 실 색이 보이는 실타래 몸통(spoolMat)은 남긴다 */
+  if(name==='바늘과 실')g.traverse(c=>{if(c.isMesh&&c.material===spoolMat)keep.add(c);});
   let lit=null;if(name==='라이터'){lit=g.children.find(c=>c.isGroup&&c.children.includes(g.userData.flame));if(lit)keep.add(lit);}
   if(lit){const fl=g.userData.flame,pl=g.userData.fl;lit.children.forEach(c=>{if(c.isMesh&&c!==fl)c.userData.hidePending=1;});}
   const m=fitModel(g,gltf,file,keep);if(!m)return;
