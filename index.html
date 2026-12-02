@@ -2417,7 +2417,7 @@ const MODEL_FILES={'mug':'머그잔','vase':'벚꽃 화병','radio':'라디오',
 const modelInfo={};
 const MODEL_EXTRA=['tray','thread-box'];   /* 물건(thing)이 아닌 가구: 쟁반, 실 상자 */
 /* Tripo 모델은 앞면이 +X 쪽을 보고 나온다: -90도 돌려 앞면이 플레이어(+Z)를 보게 */
-const MODEL_DEFAULT={'tray':{stretch:1,rot:[0,-90,0]},'thread-box':{stretch:1,rot:[0,-90,0]},'radio':{rot:[0,-90,0],fit:'xz'},'vase':{scale:1.35},'hammer':{rot:[0,180,0]},'knife':{rot:[0,180,0]},'edge-tool':{rot:[0,180,0]},'pricking-iron':{rot:[0,180,0]},'silver-pen':{rot:[0,180,0]}};
+const MODEL_DEFAULT={'tray':{stretch:1,rot:[0,-90,0]},'thread-box':{stretch:1,rot:[0,-90,0]},'radio':{rot:[0,-90,0],fit:'xz'},'vase':{scale:1.35},'hammer':{rot:[0,180,0]},'knife':{rot:[0,180,0]},'edge-tool':{rot:[0,180,0]},'pricking-iron':{rot:[0,180,0]},'silver-pen':{rot:[0,180,0]},'lighter':{autoAxis:0,rot:[0,0,-90]}};
 ['pencil','hammer','ruler','knife','edge-tool','slicker','creaser','pricking-iron','silver-pen','sanding-sponge','lighter','divider','needle-thread'].forEach(k=>{MODEL_DEFAULT[k]=Object.assign({autoAxis:1},MODEL_DEFAULT[k]||{});});
 function findThing(name){return things.find(o=>o.userData.name===name)||Object.values(tools).map(t=>t.obj).find(o=>o.userData&&o.userData.name===name);}
 function visBox(g){const p=g.position.clone(),q=g.quaternion.clone(),par=g.parent;g.position.set(0,0,0);g.quaternion.identity();g.updateMatrixWorld(true);
@@ -2463,7 +2463,11 @@ function applyExtra(file,gltf){
     shelfItems.thread.forEach(it=>{const o=it.o,y=surfaceY(threadBoxG,o.position.x,o.position.z,o.position.y+.35,o.position.y-.35);if(y!=null){o.position.y=y;o.userData.y0=y;}});}}
 function applyModel(file,gltf){if(!MODEL_FILES[file])return applyExtra(file,gltf);const name=MODEL_FILES[file],g=findThing(name);if(!g)return;
   const keep=new Set();if(name==='붓과 본드')keep.add(brushObj);   /* 붓은 따로 집는 도구라 그대로 둔다 */
+  /* 라이터: 불꽃·불빛은 안쪽 묶음에 있으니 그 묶음은 남기고 몸통 조각만 숨긴다 */
+  let lit=null;if(name==='라이터'){lit=g.children.find(c=>c.isGroup&&c.children.includes(g.userData.flame));if(lit)keep.add(lit);}
+  if(lit){const fl=g.userData.flame,pl=g.userData.fl;lit.children.forEach(c=>{if(c.isMesh&&c!==fl)c.userData.hidePending=1;});}
   const m=fitModel(g,gltf,file,keep);if(!m)return;
+  if(lit)lit.children.forEach(c=>{if(c.userData.hidePending){c.visible=false;delete c.userData.hidePending;}});
   /* 반짝임(다음 도구 안내)이 새 모양에도 보이게 */
   const t=Object.values(tools).find(x=>x.obj===g||x.top===g);if(t)m.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial){o.material=o.material.clone();o.material.emissive=new THREE.Color('#ffffff');o.material.emissiveIntensity=0;t.mats.push(o.material);}});
   if(name==='붓과 본드'){const lid=m.getObjectByName('lid');if(lid){glueLid.visible=false;}}
