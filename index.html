@@ -2417,7 +2417,7 @@ const MODEL_FILES={'mug':'머그잔','vase':'벚꽃 화병','radio':'라디오',
 const modelInfo={};
 const MODEL_EXTRA=['tray','thread-box'];   /* 물건(thing)이 아닌 가구: 쟁반, 실 상자 */
 /* Tripo 모델은 앞면이 +X 쪽을 보고 나온다: -90도 돌려 앞면이 플레이어(+Z)를 보게 */
-const MODEL_DEFAULT={'tray':{stretch:1,rot:[0,-90,0]},'thread-box':{stretch:1,rot:[0,-90,0]},'radio':{rot:[0,-90,0],fit:'xz'},'vase':{scale:1.35}};
+const MODEL_DEFAULT={'tray':{stretch:1,rot:[0,-90,0]},'thread-box':{stretch:1,rot:[0,-90,0]},'radio':{rot:[0,-90,0],fit:'xz'},'vase':{scale:1.35},'hammer':{rot:[0,180,0]}};
 ['pencil','hammer','ruler','knife','edge-tool','slicker','creaser','pricking-iron','silver-pen','sanding-sponge','lighter','divider','needle-thread'].forEach(k=>{MODEL_DEFAULT[k]=Object.assign({autoAxis:1},MODEL_DEFAULT[k]||{});});
 function findThing(name){return things.find(o=>o.userData.name===name)||Object.values(tools).map(t=>t.obj).find(o=>o.userData&&o.userData.name===name);}
 function visBox(g){const p=g.position.clone(),q=g.quaternion.clone(),par=g.parent;g.position.set(0,0,0);g.quaternion.identity();g.updateMatrixWorld(true);
@@ -2425,6 +2425,8 @@ function visBox(g){const p=g.position.clone(),q=g.quaternion.clone(),par=g.paren
   g.position.copy(p);g.quaternion.copy(q);g.updateMatrixWorld(true);return b;}
 /* 바꿔 끼우기: 원래 모양의 상자(g 기준) 안에 모델을 맞춘다. stretch 면 가로·세로·깊이를 따로 늘려 상자에 꼭 맞춘다(선반·쟁반처럼 안에 물건이 놓이는 것) */
 const modelWait={};
+/* AI 모델(PBR)의 주변 빛 반사 세기: 장면 기본(.28)보다 조금 세게 — 금속(쇠자·목타)이 검게 죽지 않게 */
+const MODEL_ENV=.6;
 function fitModel(g,gltf,file,keep){const cfg=Object.assign({},MODEL_DEFAULT[file]||{},modelInfo[file]||{});keep=keep||new Set();
   const box=visBox(g);if(box.isEmpty())return null;const size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
   const m=gltf.scene;
@@ -2441,14 +2443,14 @@ function fitModel(g,gltf,file,keep){const cfg=Object.assign({},MODEL_DEFAULT[fil
   m.updateMatrixWorld(true);
   const mb=new THREE.Box3().setFromObject(m),ms=mb.getSize(new THREE.Vector3());
   if(cfg.stretch){const w=new THREE.Group();w.add(m);m.position.sub(mb.getCenter(new THREE.Vector3()));w.scale.set(size.x/Math.max(ms.x,1e-6),size.y/Math.max(ms.y,1e-6),size.z/Math.max(ms.z,1e-6)).multiplyScalar(cfg.scale||1);
-    w.position.set(ctr.x,ctr.y+(cfg.lift||0),ctr.z);w.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.fromModel=true;if(window.ENV_K)o.material.envMapIntensity=window.ENV_K;}});
+    w.position.set(ctr.x,ctr.y+(cfg.lift||0),ctr.z);w.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.fromModel=true;if(window.ENV_K)o.material.envMapIntensity=MODEL_ENV;}});
     g.children.forEach(c=>{if(keep.has(c)||c.userData.hit)return;c.visible=false;});g.add(w);console.log('[model] '+file+' 적용');return w;}
   /* fit:'xz' 면 바닥 넓이(가로·깊이)로 크기를 맞춘다 — 원래 모양의 안테나·꽃가지처럼 높이 솟은 것에 끌려 커지지 않게 */
   const k=(cfg.fit==='xz'?Math.max(size.x,size.z)/Math.max(ms.x,ms.z,1e-6):Math.max(size.x,size.y,size.z)/Math.max(ms.x,ms.y,ms.z,1e-6))*(cfg.scale||1);m.scale.multiplyScalar(k);m.updateMatrixWorld(true);
   const mb2=new THREE.Box3().setFromObject(m),mc=mb2.getCenter(new THREE.Vector3());
   m.position.add(new THREE.Vector3(ctr.x-mc.x,box.min.y-mb2.min.y+(cfg.lift||0),ctr.z-mc.z));
   g.children.forEach(c=>{if(keep.has(c)||c.userData.hit)return;c.visible=false;});
-  m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.fromModel=true;if(window.ENV_K)o.material.envMapIntensity=window.ENV_K;}});g.add(m);console.log('[model] '+file+' 적용');return m;}
+  m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.fromModel=true;if(window.ENV_K)o.material.envMapIntensity=MODEL_ENV;}});g.add(m);console.log('[model] '+file+' 적용');return m;}
 /* 위에서 아래로 쏘아 모델의 바닥(쟁반 안쪽 바닥, 선반 판) 높이를 찾는다 */
 const _ray=new THREE.Raycaster();
 function surfaceY(root,x,z,fromY,toY){root.updateMatrixWorld(true);_ray.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0));_ray.far=fromY-toY;
