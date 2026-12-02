@@ -2417,7 +2417,7 @@ const MODEL_FILES={'mug':'머그잔','vase':'벚꽃 화병','radio':'라디오',
 const modelInfo={};
 const MODEL_EXTRA=['tray','thread-box'];   /* 물건(thing)이 아닌 가구: 쟁반, 실 상자 */
 /* Tripo 모델은 앞면이 +X 쪽을 보고 나온다: -90도 돌려 앞면이 플레이어(+Z)를 보게 */
-const MODEL_DEFAULT={'tray':{stretch:1,rot:[0,-90,0]},'thread-box':{stretch:1,rot:[0,-90,0]},'radio':{rot:[0,-90,0],fit:'xz'},'vase':{scale:1.35},'hammer':{rot:[0,180,0]},'knife':{rot:[0,180,0]},'edge-tool':{rot:[0,180,0]},'pricking-iron':{rot:[0,180,0]}};
+const MODEL_DEFAULT={'tray':{stretch:1,rot:[0,-90,0]},'thread-box':{stretch:1,rot:[0,-90,0]},'radio':{rot:[0,-90,0],fit:'xz'},'vase':{scale:1.35},'hammer':{rot:[0,180,0]},'knife':{rot:[0,180,0]},'edge-tool':{rot:[0,180,0]},'pricking-iron':{rot:[0,180,0]},'silver-pen':{rot:[0,180,0]}};
 ['pencil','hammer','ruler','knife','edge-tool','slicker','creaser','pricking-iron','silver-pen','sanding-sponge','lighter','divider','needle-thread'].forEach(k=>{MODEL_DEFAULT[k]=Object.assign({autoAxis:1},MODEL_DEFAULT[k]||{});});
 function findThing(name){return things.find(o=>o.userData.name===name)||Object.values(tools).map(t=>t.obj).find(o=>o.userData&&o.userData.name===name);}
 function visBox(g){const p=g.position.clone(),q=g.quaternion.clone(),par=g.parent;g.position.set(0,0,0);g.quaternion.identity();g.updateMatrixWorld(true);
