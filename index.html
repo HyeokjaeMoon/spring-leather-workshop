@@ -2418,6 +2418,7 @@ const modelInfo={};
 const MODEL_EXTRA=['tray','thread-box'];   /* 물건(thing)이 아닌 가구: 쟁반, 실 상자 */
 /* Tripo 모델은 앞면이 +X 쪽을 보고 나온다: -90도 돌려 앞면이 플레이어(+Z)를 보게 */
 const MODEL_DEFAULT={'tray':{stretch:1,rot:[0,-90,0]},'thread-box':{stretch:1,rot:[0,-90,0]},'radio':{rot:[0,-90,0],fit:'xz'},'vase':{scale:1.35}};
+['pencil','hammer','ruler','knife','edge-tool','slicker','creaser','pricking-iron','silver-pen','sanding-sponge','lighter','divider','needle-thread'].forEach(k=>{MODEL_DEFAULT[k]=Object.assign({autoAxis:1},MODEL_DEFAULT[k]||{});});
 function findThing(name){return things.find(o=>o.userData.name===name)||Object.values(tools).map(t=>t.obj).find(o=>o.userData&&o.userData.name===name);}
 function visBox(g){const p=g.position.clone(),q=g.quaternion.clone(),par=g.parent;g.position.set(0,0,0);g.quaternion.identity();g.updateMatrixWorld(true);
   const b=new THREE.Box3();g.traverse(m=>{if(m.isMesh&&!m.userData.hit&&m.visible&&!m.userData.fromModel){m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));}});
@@ -2426,7 +2427,18 @@ function visBox(g){const p=g.position.clone(),q=g.quaternion.clone(),par=g.paren
 const modelWait={};
 function fitModel(g,gltf,file,keep){const cfg=Object.assign({},MODEL_DEFAULT[file]||{},modelInfo[file]||{});keep=keep||new Set();
   const box=visBox(g);if(box.isEmpty())return null;const size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
-  const m=gltf.scene;if(cfg.rot)m.rotation.set(...cfg.rot.map(v=>THREE.MathUtils.degToRad(v)));m.updateMatrixWorld(true);
+  const m=gltf.scene;
+  /* 도구: 모델이 어느 방향으로 누워 나왔든, 원래 도구와 가로·세로·높이 비율이 가장 비슷해지는 방향을 골라 눕힌다.
+     (도구 끝(tip)이 원래 쪽을 보게 하는 앞뒤 뒤집기는 cfg.rot 로 덧붙인다) */
+  if(cfg.autoAxis){const D=THREE.MathUtils.degToRad,C=[[0,0,0],[0,90,0],[0,0,90],[90,0,0],[90,90,0],[0,90,90]];let best=null;
+    m.rotation.set(0,0,0);m.updateMatrixWorld(true);const s0=new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+    C.forEach(e=>{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(D(e[0]),D(e[1]),D(e[2]))),a=[new THREE.Vector3(s0.x,0,0),new THREE.Vector3(0,s0.y,0),new THREE.Vector3(0,0,s0.z)].map(v=>v.applyQuaternion(q));
+      const d=new THREE.Vector3(Math.abs(a[0].x)+Math.abs(a[1].x)+Math.abs(a[2].x),Math.abs(a[0].y)+Math.abs(a[1].y)+Math.abs(a[2].y),Math.abs(a[0].z)+Math.abs(a[1].z)+Math.abs(a[2].z));
+      const r=[d.x/Math.max(size.x,1e-4),d.y/Math.max(size.y,1e-4),d.z/Math.max(size.z,1e-4)].map(Math.log),mu=(r[0]+r[1]+r[2])/3,err=r.reduce((t,v)=>t+(v-mu)*(v-mu),0);
+      if(!best||err<best.err)best={err,q};});
+    m.quaternion.copy(best.q);if(cfg.rot)m.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...cfg.rot.map(D))));}
+  else if(cfg.rot)m.rotation.set(...cfg.rot.map(v=>THREE.MathUtils.degToRad(v)));
+  m.updateMatrixWorld(true);
   const mb=new THREE.Box3().setFromObject(m),ms=mb.getSize(new THREE.Vector3());
   if(cfg.stretch){const w=new THREE.Group();w.add(m);m.position.sub(mb.getCenter(new THREE.Vector3()));w.scale.set(size.x/Math.max(ms.x,1e-6),size.y/Math.max(ms.y,1e-6),size.z/Math.max(ms.z,1e-6)).multiplyScalar(cfg.scale||1);
     w.position.set(ctr.x,ctr.y+(cfg.lift||0),ctr.z);w.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.fromModel=true;if(window.ENV_K)o.material.envMapIntensity=window.ENV_K;}});
